@@ -8,6 +8,7 @@ import { ArrowRight } from "lucide-react";
 import { auth, signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { ThemeMenu } from "./theme-menu";
+import { ContractStory } from "./story/contract-story";
 
 /**
  * Signs the user out and returns them to the landing page.
@@ -93,7 +94,7 @@ async function StartNowButton() {
       render={<Link href={destination} />}
       nativeButton={false}
       size="lg"
-      className="mt-12 gap-2 bg-landing-cta px-6 text-xl text-white hover:bg-landing-cta/90"
+      className="gap-2 bg-landing-cta px-6 text-base text-white hover:bg-landing-cta/90"
     >
       Start now
 
@@ -106,7 +107,7 @@ async function StartNowButton() {
 }
 
 /**
- * Main TuDu landing page.
+ * Main Tu-Du landing page: the header, then the scroll story hero.
  */
 export function LandingPage() {
   return (
@@ -117,18 +118,18 @@ export function LandingPage() {
         <Link
           href="/"
           className="flex items-center gap-2 text-xl font-bold"
-          aria-label="TuDu home"
+          aria-label="Tu-Du home"
         >
           <Image
             src="/tudu-logo.png"
-            alt="TuDu logo"
+            alt="Tu-Du logo"
             width={407}
             height={408}
             priority
             className="h-10 w-10 object-contain"
           />
 
-          <span>Tu Du</span>
+          <span>Tu-Du</span>
         </Link>
 
         {/* Authentication and Theme */}
@@ -141,35 +142,26 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Main Hero */}
-      <main className="flex flex-1 flex-col items-center justify-center bg-landing-hero px-4 py-20 text-center text-landing-hero-foreground">
-        <h1 className="max-w-2xl text-4xl font-bold leading-tight sm:text-5xl">
-          Where teams Create together.
-        </h1>
-
-        <p className="mt-10 max-w-2xl text-base sm:text-lg">
-          Capture context, find answers, and automate
-          tasks with AI built for your team.
-        </p>
-
-        <Suspense
-          fallback={
-            <Button
-              disabled
-              size="lg"
-              className="mt-12 gap-2 bg-landing-cta px-6 text-xl text-white"
+      {/* Hero: scroll-driven contract story (components/landing/story) */}
+      <main className="flex-1">
+        <ContractStory
+          cta={
+            <Suspense
+              fallback={
+                <Button
+                  disabled
+                  size="lg"
+                  className="gap-2 bg-landing-cta px-6 text-base text-white"
+                >
+                  Start now
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                </Button>
+              }
             >
-              Start now
-
-              <ArrowRight
-                className="h-5 w-5"
-                aria-hidden="true"
-              />
-            </Button>
+              <StartNowButton />
+            </Suspense>
           }
-        >
-          <StartNowButton />
-        </Suspense>
+        />
       </main>
     </div>
   );
