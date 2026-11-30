@@ -22,7 +22,8 @@ export function hasActiveFilters(filters: PlannerFilters): boolean {
   return (
     filters.signatureOnly ||
     filters.pillarId !== null ||
-    filters.sponsorId !== null
+    filters.sponsorId !== null ||
+    filters.eventId !== null
   );
 }
 
@@ -36,6 +37,7 @@ export function filterEvents(
   tasks: Task[]
 ): ChamberEvent[] {
   return events.filter((event) => {
+    if (filters.eventId && event.id !== filters.eventId) return false;
     if (filters.signatureOnly && !event.isSignature) return false;
     if (filters.pillarId && event.pillarId !== filters.pillarId) return false;
     if (filters.sponsorId) {
@@ -50,7 +52,8 @@ export function filterEvents(
 }
 
 /**
- * Keeps only the tasks that match the filters. The signature and pillar filters
+ * Keeps only the tasks that match the filters. The event filter keeps only that
+ * event's tasks. The signature and pillar filters
  * check the task's event, so tasks without an event are hidden when they are on.
  */
 export function filterTasks(
@@ -59,6 +62,7 @@ export function filterTasks(
   eventsById: Map<string, ChamberEvent>
 ): Task[] {
   return tasks.filter((task) => {
+    if (filters.eventId && task.eventId !== filters.eventId) return false;
     if (filters.sponsorId && task.sponsorId !== filters.sponsorId) return false;
     if (filters.signatureOnly || filters.pillarId) {
       const event = task.eventId ? eventsById.get(task.eventId) : undefined;

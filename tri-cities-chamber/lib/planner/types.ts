@@ -181,10 +181,13 @@ export interface PlannerFilters {
   signatureOnly: boolean;
   pillarId: string | null;
   sponsorId: string | null;
+  /** One specific event (calendar only). */
+  eventId: string | null;
 }
 
 export const EMPTY_FILTERS: PlannerFilters = {
   signatureOnly: false,
   pillarId: null,
   sponsorId: null,
+  eventId: null,
 };

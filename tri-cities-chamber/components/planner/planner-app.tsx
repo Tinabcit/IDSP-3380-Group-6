@@ -84,6 +84,12 @@ export function PlannerApp() {
     }
   }
 
+  // Every event for the "All events" filter dropdown, soonest first.
+  const eventOptions = useMemo(
+    () => [...store.events].sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [store.events],
+  );
+
   const visibleEvents = useMemo(
     () => filterEvents(store.events, filters, store.tasks),
     [store.events, store.tasks, filters],
@@ -286,6 +292,8 @@ export function PlannerApp() {
           <FilterBar
             filters={filters}
             sponsors={store.sponsors}
+            events={eventOptions}
+            showSignature={false}
             onChange={setFilters}
           />
           {filtersActive && (

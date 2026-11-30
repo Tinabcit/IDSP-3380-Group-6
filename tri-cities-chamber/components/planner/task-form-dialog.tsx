@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import {
   Dialog,
   DialogContent,
@@ -267,6 +268,8 @@ function TaskForm({
           )}
         </div>
       </div>
+
+      <FormErrorSummary errors={errors} />
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
