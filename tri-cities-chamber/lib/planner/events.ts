@@ -2,13 +2,11 @@ import { format, isValid, parse } from "date-fns";
 
 import type { ChamberEvent, EventCategory, EventInput, ISODate } from "./types";
 
-/** Every event category with the label shown to people. The order is the order in dropdowns. */
+/** Every type of event with the label shown to people. The order is the order in dropdowns. */
 export const EVENT_CATEGORIES: { value: EventCategory; label: string }[] = [
-  { value: "networking", label: "Networking" },
-  { value: "workshop", label: "Workshop" },
-  { value: "meeting", label: "Meeting" },
-  { value: "fundraiser", label: "Fundraiser" },
-  { value: "other", label: "Other" },
+  { value: "signature", label: "Signature event" },
+  { value: "series", label: "Event series" },
+  { value: "oneOff", label: "One-off event" },
 ];
 
 /**
@@ -16,21 +14,24 @@ export const EVENT_CATEGORIES: { value: EventCategory; label: string }[] = [
  * the only cue: the category name is also shown in the day list and as a badge.
  */
 export const CATEGORY_STYLES: Record<EventCategory, string> = {
-  networking: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100",
-  workshop: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
-  meeting: "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-100",
-  fundraiser: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
-  other: "bg-muted text-foreground",
+  signature: "bg-signature-soft text-signature-foreground",
+  series: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100",
+  oneOff: "bg-muted text-foreground",
 };
 
-/** The event's category, or "other" for events saved before categories existed. */
+/**
+ * The event's type. Signature events are always "signature". Events saved
+ * before types existed (or with an old category like "workshop") are "oneOff".
+ */
 export function categoryOf(event: ChamberEvent): EventCategory {
-  return event.category ?? "other";
+  if (event.isSignature) return "signature";
+  if (event.category === "series") return "series";
+  return "oneOff";
 }
 
-/** The label people see for a category, e.g. "Workshop". */
+/** The label people see for a type, e.g. "Event series". */
 export function categoryLabel(category: EventCategory): string {
-  return EVENT_CATEGORIES.find((c) => c.value === category)?.label ?? "Other";
+  return EVENT_CATEGORIES.find((c) => c.value === category)?.label ?? "One-off event";
 }
 
 /** True for a 24-hour time written "HH:mm", such as "09:30". */
@@ -107,8 +108,8 @@ export interface EventFormValues {
   startTime: string;
   endTime: string;
   location: string;
+  /** Signature, series or one-off. Also sets isSignature when saved. */
   category: EventCategory;
-  isSignature: boolean;
   /** Expected number of people, as typed. Blank means unknown. */
   attendees: string;
   /** One name per sponsor box; people can add as many boxes as they need. */
@@ -130,8 +131,7 @@ export function emptyEventForm(date: string): EventFormValues {
     startTime: "",
     endTime: "",
     location: "",
-    category: "other",
-    isSignature: false,
+    category: "oneOff",
     attendees: "",
     sponsors: [""],
     description: "",
@@ -149,7 +149,6 @@ export function eventToForm(event: ChamberEvent): EventFormValues {
     endTime: event.endTime ?? "",
     location: event.location ?? event.address ?? "",
     category: categoryOf(event),
-    isSignature: event.isSignature,
     attendees: event.attendees !== undefined ? String(event.attendees) : "",
     sponsors: sponsors.length > 0 ? sponsors : [""],
     description: event.description ?? "",
@@ -205,7 +204,7 @@ export function formToEventInput(
     // An end time means nothing without a start time.
     endTime: values.startTime && values.endTime ? values.endTime : undefined,
     pillarId: saved?.pillarId ?? defaultPillarId,
-    isSignature: values.isSignature,
+    isSignature: values.category === "signature",
     category: values.category,
     location: location || undefined,
     address: location || undefined,

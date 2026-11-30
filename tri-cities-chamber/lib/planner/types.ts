@@ -48,8 +48,12 @@ export interface StaffMember {
   initials: string;
 }
 
-/** The kinds of event, used for colour coding. Events without one count as "other". */
-export type EventCategory = "networking" | "workshop" | "meeting" | "fundraiser" | "other";
+/**
+ * The type of event: one of the Chamber's main signature events, part of a
+ * repeating series, or a one-off. Events without one count as "oneOff"
+ * (or "signature" when isSignature is set).
+ */
+export type EventCategory = "signature" | "series" | "oneOff";
 
 export interface ChamberEvent {
   id: string;
@@ -65,7 +69,7 @@ export interface ChamberEvent {
   /** End time as 24-hour "HH:mm". Only used when startTime is set. */
   endTime?: string;
   description?: string;
-  /** Missing on events saved before categories existed; treat as "other". */
+  /** Missing on events saved before types existed; read it with categoryOf. */
   category?: EventCategory;
   /** Free-text sponsor names typed on the Add Event page, joined with ", ". */
   sponsorName?: string;

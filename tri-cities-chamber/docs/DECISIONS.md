@@ -235,3 +235,19 @@ Context: The landing page needed sections below the hero (problem and solution, 
 Decision: components/landing/sections/landing-sections.tsx is styled only by components/landing/sections/landing-sections.css, with BEM class names that all start with "lp-" so the global stylesheet cannot clash with the rest of the app. Colours use the theme variables from app/globals.css so dark mode still works. The rest of the app keeps Tailwind. The demo video, demo clips and Nicole's testimonial are [PLACEHOLDER] until real content exists.
 
 Alternatives considered: CSS Modules (rejected: they rename classes, which hides the BEM names). Tailwind like the rest of the app (rejected: the team asked for BEM here).
+
+## 2026-11-30 — Event type is Signature / Series / One-off
+
+Context: The "Type of event" dropdown offered Networking, Workshop, Meeting, Fundraiser and Other, and "Signature event" was a separate checkbox. The team groups events by signature, series and one-off instead.
+
+Decision: EventCategory is now "signature" | "series" | "oneOff", and the dropdown shows Signature event, Event series and One-off event. The Signature checkbox is gone: saving a "signature" type sets isSignature, so the existing signature highlighting and filter keep working. categoryOf reads old saved events safely (isSignature means signature, an old category means one-off). The sidebar shows Signature Events, Event Series, One-off Events and Archived Events. The demo events now have these types, and the saved-data key moved to partner-calendar:v4 so browsers load the new demo data. This updates the sidebar part of the earlier 2026-11-27 Event Series / One-off entry, where Event Series meant signature events.
+
+Alternatives considered: Removing isSignature and reading the type everywhere (rejected for now: touches many calendar and filter files for no visible change). Keeping the old categories as a second dropdown (not requested).
+
+## 2026-11-30 — Events page groups by event type; vite added for tests
+
+Context: After event types became Signature / Series / One-off, the Events page still grouped Upcoming / Past. Separately, npm test failed because vitest 5 needs vite installed.
+
+Decision: The Events page now uses groupSidebarEvents, the same as the sidebar: Signature Events, Event Series and One-off Events (not finished yet, soonest first), then Past (most recent first). This replaces the Events page part of the 2026-11-27 "Simpler event screens" entry. vite ^8 is added as a dev dependency (approved by the team) so npm test runs.
+
+Alternatives considered: Keeping Upcoming / Past on the Events page (rejected: the team wants the same groups as the sidebar).
