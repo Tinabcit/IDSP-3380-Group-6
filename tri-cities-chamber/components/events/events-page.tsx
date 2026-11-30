@@ -11,13 +11,14 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/planner/contracts";
 import { formatShortDate } from "@/lib/planner/dates";
 import { summarizeEvent } from "@/lib/planner/event-detail";
-import { splitEvents } from "@/lib/planner/tasks";
+import { groupSidebarEvents } from "@/lib/planner/tasks";
 import { EMPTY_FILTERS, type ChamberEvent, type PlannerFilters } from "@/lib/planner/types";
 import { cn } from "@/lib/utils";
 
 /**
- * The events page (/events). It applies the filters and splits events into
- * Upcoming and Past (the same groups as the sidebar). Each event shows when and
+ * The events page (/events). It applies the filters and groups events by type,
+ * the same as the sidebar: Signature, Series and One-off for events not finished
+ * yet, then Past. Each event shows when and
  * where it is, its sponsorship money and what is left to do; clicking it opens
  * the event's own page. (Here the sponsor filter means "has a contract with
  * that sponsor".)
@@ -27,7 +28,7 @@ export function EventsPage() {
   const { today } = data;
   const [filters, setFilters] = useState<PlannerFilters>(EMPTY_FILTERS);
 
-  const { upcoming, past } = useMemo(() => {
+  const groups = useMemo(() => {
     const visible = data.events.filter((e) => {
       if (filters.signatureOnly && !e.isSignature) return false;
       if (filters.sponsorId) {
@@ -35,7 +36,7 @@ export function EventsPage() {
       }
       return true;
     });
-    return splitEvents(visible, today);
+    return groupSidebarEvents(visible, today);
   }, [data.events, data.contracts, filters, today]);
 
   return (
@@ -64,14 +65,33 @@ export function EventsPage() {
         onChange={setFilters}
       />
 
-      <EventSection title="Upcoming" events={upcoming} empty="No upcoming events match." />
-      <EventSection title="Past" events={past} empty="No past events match." />
+      <EventSection
+        title="Signature Events"
+        events={groups.signature}
+        empty="No upcoming signature events match."
+      />
+      <EventSection
+        title="Event Series"
+        events={groups.series}
+        empty="No upcoming event series match."
+      />
+      <EventSection
+        title="One-off Events"
+        events={groups.oneOff}
+        empty="No upcoming one-off events match."
+      />
+      {/* Most recent first */}
+      <EventSection
+        title="Past"
+        events={[...groups.archived].reverse()}
+        empty="No past events match."
+      />
     </div>
   );
 }
 
 /**
- * One list of events with a heading (used for "Upcoming" and "Past").
+ * One list of events with a heading (one per event type, plus "Past").
  * Each card links to the event's page.
  */
 function EventSection({

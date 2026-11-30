@@ -164,10 +164,10 @@ describe('reducer: other actions', () => {
     state = reducer(state, {
       type: 'updateEvent',
       id: 'e1',
-      input: { ...event, name: 'Gala 2', startTime: '18:00', category: 'fundraiser' },
+      input: { ...event, name: 'Gala 2', startTime: '18:00', category: 'series' },
       logId: 'l2',
     });
-    expect(state.events[0]).toMatchObject({ id: 'e1', name: 'Gala 2', startTime: '18:00', category: 'fundraiser' });
+    expect(state.events[0]).toMatchObject({ id: 'e1', name: 'Gala 2', startTime: '18:00', category: 'series' });
     expect(state.activity[0].message).toBe('Edited event Gala 2');
   });
 

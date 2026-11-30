@@ -35,7 +35,7 @@ import type {
  * Change the version number (v3) if the shape of the saved data changes,
  * so old saved data is ignored.
  */
-const STORAGE_KEY = "partner-calendar:v3";
+const STORAGE_KEY = "partner-calendar:v4";
 
 /** The lists of data that get saved in the browser. */
 interface Data {

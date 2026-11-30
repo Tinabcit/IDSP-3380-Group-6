@@ -24,7 +24,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { countEvents, countSponsors, getCompletedTasks } from "@/lib/planner/archive";
+import {
+  countEvents,
+  countSponsors,
+  getCompletedTasks,
+} from "@/lib/planner/archive";
 import { formatOrdinalDate } from "@/lib/planner/dates";
 import { CardInfo } from "./cardInfo";
 import { DashboardHeader } from "./dashboard-header";
@@ -67,10 +71,7 @@ export function ArchivePage() {
           headingText="Completed tasks"
           numberInfo={allCompleted.length}
         />
-        <CardInfo
-          headingText="Events"
-          numberInfo={countEvents(allCompleted)}
-        />
+        <CardInfo headingText="Events" numberInfo={countEvents(allCompleted)} />
         <CardInfo
           headingText="Sponsors"
           numberInfo={countSponsors(allCompleted)}

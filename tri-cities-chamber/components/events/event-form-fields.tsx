@@ -3,7 +3,6 @@
 import { Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -210,22 +209,6 @@ export function EventFormFields({
               aria-describedby={errors.attendees ? "ev-attendees-err" : undefined}
             />
           </Field>
-        </div>
-
-        <div className="flex items-start gap-2">
-          <Checkbox
-            id="ev-signature"
-            checked={values.isSignature}
-            onCheckedChange={(on) => onChange({ isSignature: on === true })}
-            aria-describedby="ev-signature-hint"
-            className="mt-0.5"
-          />
-          <div className="grid gap-0.5">
-            <Label htmlFor="ev-signature">Signature event</Label>
-            <p id="ev-signature-hint" className="text-sm text-muted-foreground">
-              One of the Chamber&apos;s main events of the year. It is highlighted on the calendar.
-            </p>
-          </div>
         </div>
 
         <Field id="ev-description" label="Description">

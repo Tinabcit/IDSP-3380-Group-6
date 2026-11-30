@@ -75,9 +75,14 @@ describe('compareEvents', () => {
 });
 
 describe('categoryOf', () => {
-  it('falls back to "other" for events saved without a category', () => {
-    expect(categoryOf(base)).toBe('other');
-    expect(categoryOf({ ...base, category: 'workshop' })).toBe('workshop');
+  it('falls back to one-off for events saved without a type or with an old category', () => {
+    expect(categoryOf(base)).toBe('oneOff');
+    expect(categoryOf({ ...base, category: 'workshop' as never })).toBe('oneOff');
+  });
+  it('reads series, and treats any signature event as signature', () => {
+    expect(categoryOf({ ...base, category: 'series' })).toBe('series');
+    expect(categoryOf({ ...base, isSignature: true })).toBe('signature');
+    expect(categoryOf({ ...base, isSignature: true, category: 'series' })).toBe('signature');
   });
 });
 
@@ -119,10 +124,15 @@ describe('validateEventInput: remaining branches', () => {
 });
 
 describe('categories', () => {
-  it('has a label for every category and falls back to Other', () => {
+  it('offers signature, series and one-off, each with a label', () => {
+    expect(EVENT_CATEGORIES.map((c) => c.value)).toEqual(['signature', 'series', 'oneOff']);
     for (const c of EVENT_CATEGORIES) expect(categoryLabel(c.value)).toBe(c.label);
-    expect(categoryLabel('nope' as never)).toBe('Other');
-    expect(EVENT_CATEGORIES.map((c) => c.value)).toContain('other');
+    expect(categoryLabel('nope' as never)).toBe('One-off event');
+  });
+  it('saves a signature type as a signature event, and other types as not', () => {
+    const form = { ...emptyEventForm('2025-03-01'), name: 'Gala' };
+    expect(formToEventInput({ ...form, category: 'signature' }, undefined, 'p1').isSignature).toBe(true);
+    expect(formToEventInput({ ...form, category: 'series' }, undefined, 'p1').isSignature).toBe(false);
   });
 });
 
@@ -197,7 +207,7 @@ describe('formToEventInput', () => {
       startTime: '09:00',
       endTime: '17:00',
       location: 'Civic Centre',
-      category: 'fundraiser',
+      category: 'series',
       attendees: 80,
       sponsorNames: ['RBC'],
       sponsorName: 'RBC',
@@ -212,7 +222,7 @@ describe('formToEventInput', () => {
       startTime: '09:00',
       endTime: '17:00',
       location: 'Civic Centre',
-      category: 'fundraiser',
+      category: 'series',
       attendees: 80,
       sponsorNames: ['RBC'],
       description: 'Annual gala',

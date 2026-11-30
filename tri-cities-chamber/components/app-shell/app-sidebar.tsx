@@ -343,7 +343,7 @@ export function AppSidebar({
 
   const events = data
     ? groupSidebarEvents(data.events, data.today)
-    : { series: [], oneOff: [], archived: [] };
+    : { signature: [], series: [], oneOff: [], archived: [] };
 
   const partners = data?.sponsors ?? [];
 
@@ -505,6 +505,10 @@ export function AppSidebar({
 
         {/* Events */}
         <div className="flex flex-col gap-4">
+          <Section title="Signature Events">
+            {eventItems(events.signature)}
+          </Section>
+
           <Section title="Event Series">
             {eventItems(events.series)}
           </Section>

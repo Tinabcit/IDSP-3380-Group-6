@@ -125,6 +125,7 @@ describe('tasks helpers', () => {
     const events = [
       event({ id: 'sig', isSignature: true, startDate: '2025-04-01', endDate: '2025-04-01' }),
       event({ id: 'one', isSignature: false, startDate: '2025-04-02', endDate: '2025-04-02' }),
+      event({ id: 'ser', isSignature: false, category: 'series', startDate: '2025-03-20', endDate: '2025-03-20' }),
       event({ id: 'old', isSignature: true, startDate: '2025-02-01', endDate: '2025-02-02' }),
       event({ id: 'now', isSignature: false, startDate: '2025-03-09', endDate: '2025-03-10' }),
     ];
@@ -133,9 +134,10 @@ describe('tasks helpers', () => {
       expect(groupSidebarEvents(events, today).archived.map((e) => e.id)).toEqual(['old']);
     });
 
-    it('splits the rest into series (signature) and one-off events, soonest first', () => {
-      const { series, oneOff } = groupSidebarEvents(events, today);
-      expect(series.map((e) => e.id)).toEqual(['sig']);
+    it('splits the rest into signature, series and one-off events, soonest first', () => {
+      const { signature, series, oneOff } = groupSidebarEvents(events, today);
+      expect(signature.map((e) => e.id)).toEqual(['sig']);
+      expect(series.map((e) => e.id)).toEqual(['ser']);
       expect(oneOff.map((e) => e.id)).toEqual(['now', 'one']);
     });
   });

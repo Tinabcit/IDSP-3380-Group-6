@@ -1,4 +1,5 @@
 import { isISODateBefore, shiftISODate } from "./dates";
+import { categoryOf } from "./events";
 import type { ChamberEvent, ISODate, Sponsor, Task, TaskInput } from "./types";
 
 /** One page of a list, plus which page it is and how many pages there are. */
@@ -78,8 +79,9 @@ export function splitEvents(events: ChamberEvent[], today: ISODate): EventGroups
   };
 }
 
-/** The three groups of events shown in the sidebar. */
+/** The groups of events shown in the sidebar and on the Events page. */
 export interface SidebarEventGroups {
+  signature: ChamberEvent[];
   series: ChamberEvent[];
   oneOff: ChamberEvent[];
   archived: ChamberEvent[];
@@ -87,15 +89,19 @@ export interface SidebarEventGroups {
 
 /**
  * Splits events for the sidebar: finished events are "archived", and the rest
- * are "series" (signature events) or "one-off". Each group is sorted by start date.
+ * go by their type: signature, series or one-off. Each group is sorted by start date.
  */
 export function groupSidebarEvents(events: ChamberEvent[], today: ISODate): SidebarEventGroups {
-  const groups: SidebarEventGroups = { series: [], oneOff: [], archived: [] };
+  const groups: SidebarEventGroups = { signature: [], series: [], oneOff: [], archived: [] };
   const byStart = [...events].sort((a, b) => a.startDate.localeCompare(b.startDate));
   for (const event of byStart) {
     if (isISODateBefore(event.endDate, today)) groups.archived.push(event);
-    else if (event.isSignature) groups.series.push(event);
-    else groups.oneOff.push(event);
+    else {
+      const type = categoryOf(event);
+      if (type === "signature") groups.signature.push(event);
+      else if (type === "series") groups.series.push(event);
+      else groups.oneOff.push(event);
+    }
   }
   return groups;
 }

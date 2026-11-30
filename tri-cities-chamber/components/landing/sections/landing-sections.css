@@ -1,0 +1,405 @@
+/*
+ * Landing page sections (components/landing/sections/landing-sections.tsx).
+ * BEM: block__element--modifier. Every block starts with "lp-" (landing page)
+ * so it cannot clash with anything else in the app.
+ * Colours come from the theme variables in app/globals.css, so dark mode works.
+ * Brand: navy #262B68, cyan #0084BD. No peach.
+ */
+
+/* ---------- Shared section layout ---------- */
+
+.lp-section__inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 96px 16px;
+}
+
+.lp-section__kicker {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+
+.lp-section__kicker--accent {
+  color: hsl(var(--landing-login));
+}
+
+.lp-section__title {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: hsl(var(--foreground));
+}
+
+/* ---------- Problem & solution ---------- */
+
+.lp-problem {
+  background: hsl(var(--muted));
+}
+
+.lp-problem__popups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-popup {
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+/* Slight tilts so they feel like windows popping up on a messy screen */
+.lp-popup--slow {
+  rotate: -1.5deg;
+}
+
+.lp-popup--tracking {
+  rotate: 1deg;
+}
+
+.lp-popup--forgetting {
+  rotate: -0.5deg;
+}
+
+.lp-popup__bar {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--muted));
+}
+
+.lp-popup__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: hsl(var(--border));
+}
+
+.lp-popup__dot:first-child {
+  background: #dc2626;
+}
+
+.lp-popup__image {
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px 8px;
+}
+
+.lp-popup__svg {
+  width: 140px;
+  height: auto;
+}
+
+.lp-popup__title {
+  margin: 0;
+  padding: 0 20px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.lp-popup__body {
+  margin: 8px 0 0;
+  padding: 0 20px 22px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: hsl(var(--muted-foreground));
+}
+
+.lp-problem__solution {
+  margin-top: 64px;
+  padding: 28px 32px;
+  border-left: 4px solid hsl(var(--landing-login));
+  border-radius: 12px;
+  background: hsl(var(--card));
+}
+
+.lp-problem__solution-text {
+  margin: 0;
+  max-width: 44ch;
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.35;
+  color: hsl(var(--foreground));
+}
+
+/* ---------- Demo video ---------- */
+
+.lp-demo__video {
+  margin-top: 40px;
+}
+
+.lp-demo__placeholder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  background: #262b68;
+  color: #fff;
+  box-shadow: 0 30px 60px rgba(15, 23, 42, 0.2);
+}
+
+.lp-demo__play {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #0084bd;
+  position: relative;
+}
+
+/* Play triangle */
+.lp-demo__play::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  translate: -50% -50%;
+  border-style: solid;
+  border-width: 14px 0 14px 22px;
+  border-color: transparent transparent transparent #fff;
+}
+
+.lp-demo__label {
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+
+/* ---------- USP: demo steps ---------- */
+
+.lp-steps {
+  background: hsl(var(--muted));
+}
+
+.lp-steps__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-step {
+  height: 100%;
+  padding: 16px 16px 24px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+}
+
+.lp-step__clip {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16 / 10;
+  padding: 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #262b68, #1d3a5e);
+  color: #fff;
+}
+
+.lp-step__number {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #0084bd;
+  font-weight: 700;
+}
+
+.lp-step__clip-label {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.lp-step__solves {
+  margin: 18px 4px 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: hsl(var(--landing-login));
+}
+
+.lp-step__title {
+  margin: 6px 4px 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.lp-step__body {
+  margin: 8px 4px 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ---------- Testimonial ---------- */
+
+.lp-testimonial__card {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px clamp(24px, 5vw, 56px);
+  border-radius: 20px;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  text-align: center;
+}
+
+.lp-testimonial__quote {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.4;
+  color: hsl(var(--foreground));
+}
+
+.lp-testimonial__quote p {
+  margin: 0;
+}
+
+.lp-testimonial__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  text-align: left;
+}
+
+.lp-testimonial__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #0084bd;
+  color: #fff;
+  font-weight: 700;
+}
+
+.lp-testimonial__name {
+  display: block;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+}
+
+.lp-testimonial__role {
+  display: block;
+  font-size: 0.85rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ---------- Closing CTA ---------- */
+
+.lp-closing {
+  background: #262b68;
+  color: #fff;
+}
+
+.lp-closing__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  text-align: center;
+}
+
+.lp-closing__title {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* The Start now button is navy, so give it the cyan on the navy band */
+.lp-closing__action a {
+  background: #0084bd;
+}
+
+.lp-closing__action a:hover {
+  background: #0073a6;
+}
+
+/* ---------- FAQs ---------- */
+
+.lp-faq__inner {
+  max-width: 760px;
+}
+
+.lp-faq__list {
+  margin-top: 32px;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.lp-faq__item {
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.lp-faq__question {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 4px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  list-style: none;
+}
+
+.lp-faq__question::-webkit-details-marker {
+  display: none;
+}
+
+.lp-faq__question::after {
+  content: "+";
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: hsl(var(--landing-login));
+  transition: rotate 0.2s ease;
+}
+
+.lp-faq__item[open] .lp-faq__question::after {
+  rotate: 45deg;
+}
+
+.lp-faq__question:focus-visible {
+  outline: 2px solid #0084bd;
+  outline-offset: 2px;
+}
+
+.lp-faq__answer {
+  margin: 0;
+  padding: 0 4px 22px;
+  line-height: 1.6;
+  color: hsl(var(--muted-foreground));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-faq__question::after {
+    transition: none;
+  }
+}
