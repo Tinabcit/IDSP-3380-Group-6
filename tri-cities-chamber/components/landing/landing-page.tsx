@@ -9,6 +9,7 @@ import { auth, signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { ThemeMenu } from "./theme-menu";
 import { ContractStory } from "./story/contract-story";
+import { LandingSections } from "./sections/landing-sections";
 
 /**
  * Signs the user out and returns them to the landing page.
@@ -107,7 +108,29 @@ async function StartNowButton() {
 }
 
 /**
- * Main Tu-Du landing page: the header, then the scroll story hero.
+ * The Start now button, with a disabled copy while the session loads.
+ */
+function StartNow() {
+  return (
+    <Suspense
+      fallback={
+        <Button
+          disabled
+          size="lg"
+          className="gap-2 bg-landing-cta px-6 text-base text-white"
+        >
+          Start now
+          <ArrowRight className="h-5 w-5" aria-hidden="true" />
+        </Button>
+      }
+    >
+      <StartNowButton />
+    </Suspense>
+  );
+}
+
+/**
+ * Main Tu-Du landing page: the header, the scroll story hero, then the sections below it.
  */
 export function LandingPage() {
   return (
@@ -142,26 +165,12 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Hero: scroll-driven contract story (components/landing/story) */}
       <main className="flex-1">
-        <ContractStory
-          cta={
-            <Suspense
-              fallback={
-                <Button
-                  disabled
-                  size="lg"
-                  className="gap-2 bg-landing-cta px-6 text-base text-white"
-                >
-                  Start now
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                </Button>
-              }
-            >
-              <StartNowButton />
-            </Suspense>
-          }
-        />
+        {/* Hero: scroll-driven contract story (components/landing/story) */}
+        <ContractStory cta={<StartNow />} />
+
+        {/* Problem, demo, steps, testimonial, closing CTA, FAQs (BEM styles) */}
+        <LandingSections cta={<StartNow />} />
       </main>
     </div>
   );
