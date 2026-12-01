@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="image.png" alt="Tu-Do logo" width="360" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tri-cities-chamber/public/tudo-logo-dark.png" />
+  <img src="tri-cities-chamber/public/tudo-logo-light.png" alt="Tu-Do logo" width="160" />
+</picture>
 
 ### A Tri-Cities Chamber of Commerce Project
 
