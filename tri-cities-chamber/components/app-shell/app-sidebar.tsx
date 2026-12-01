@@ -9,7 +9,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -39,6 +38,7 @@ import {
 } from "@/components/planner/task-form-dialog";
 import type { DisplayUser } from "@/lib/planner/user";
 import SearchBar from "@/components/search-bar/search-bar";
+import { TudoLogo } from "./tudo-logo";
 import { UserMenu } from "./user-menu";
 import { OverdueBell } from "./overdue-bell";
 import { useOptionalPlannerData } from "./planner-provider";
@@ -418,21 +418,14 @@ export function AppSidebar({
           <Link
             href="/home"
             onClick={clearFilters}
-            aria-label="TuDu home"
+            aria-label="Tu-Do home"
             className="flex min-w-0 flex-1 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Image
-              src="/tudu-logo.png"
-              alt=""
-              width={407}
-              height={408}
-              priority
-              className="h-10 w-10 shrink-0 drop-shadow-sm"
-            />
+            <TudoLogo priority className="h-10" />
 
             <span className="min-w-0 leading-tight">
               <span className="block text-sm font-semibold">
-                TuDu
+                Tu-Do
               </span>
 
               <span className="block truncate text-[11px] text-muted-foreground">
@@ -445,9 +438,8 @@ export function AppSidebar({
         </div>
       </div>
 
-      {/* Scrollable content */}
-      <div className="flex min-h-0 flex-1 flex-col divide-y overflow-y-auto [&>*]:p-4">
-        {/* Action buttons */}
+      {/* Action buttons and search stay pinned while the lists below scroll */}
+      <div className="flex shrink-0 flex-col gap-3">
         <div className="grid w-full min-w-0 grid-cols-2 gap-2">
           <Link
             href="/contracts/new"
@@ -469,15 +461,15 @@ export function AppSidebar({
           </button>
         </div>
 
-        {/* Search */}
-        <div>
-          <SearchBar
-            className="max-w-none"
-            value={filters.search}
-            onChange={filters.setSearch}
-          />
-        </div>
+        <SearchBar
+          className="max-w-none"
+          value={filters.search}
+          onChange={filters.setSearch}
+        />
+      </div>
 
+      {/* Scrollable content */}
+      <div className="flex min-h-0 flex-1 flex-col divide-y overflow-y-auto [&>*]:p-4">
         {/* Main navigation */}
         <nav
           aria-label="Main navigation"

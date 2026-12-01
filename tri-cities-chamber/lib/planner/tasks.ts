@@ -1,5 +1,6 @@
 import { isISODateBefore, shiftISODate } from "./dates";
 import { categoryOf } from "./events";
+import { DEFAULT_SPONSOR_TODOS } from "./sponsors";
 import type { ChamberEvent, ISODate, Sponsor, Task, TaskInput } from "./types";
 
 /** One page of a list, plus which page it is and how many pages there are. */
@@ -40,6 +41,37 @@ export function searchTasks(
       text?.toLowerCase().includes(needle)
     );
   });
+}
+
+/**
+ * Keeps the events whose name, location or typed sponsor names contain the
+ * search text (ignoring upper/lower case). A blank search keeps everything.
+ */
+export function searchEvents(events: ChamberEvent[], query: string): ChamberEvent[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return events;
+  return events.filter((event) =>
+    [event.name, event.location, event.sponsorName, ...(event.sponsorNames ?? [])].some((text) =>
+      text?.toLowerCase().includes(needle)
+    )
+  );
+}
+
+/** One line in the calendar's search results: a task (by due date) or an event (by start date). */
+export interface CalendarSearchResult {
+  kind: "task" | "event";
+  id: string;
+  title: string;
+  date: ISODate;
+}
+
+/** Puts matching tasks and events into one list for the calendar, soonest first. */
+export function calendarSearchResults(tasks: Task[], events: ChamberEvent[]): CalendarSearchResult[] {
+  const results: CalendarSearchResult[] = [
+    ...events.map((e) => ({ kind: "event" as const, id: e.id, title: e.name, date: e.startDate })),
+    ...tasks.map((t) => ({ kind: "task" as const, id: t.id, title: t.title, date: t.dueDate })),
+  ];
+  return results.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /**
@@ -129,4 +161,52 @@ export function eventBadge(event: ChamberEvent, openTasks: number, today: ISODat
     return { text: `${openTasks} ${openTasks === 1 ? "task" : "tasks"}`, tone: "info" };
   }
   return { text: "low priority", tone: "dark" };
+}
+
+/** A ready-made task people can start from in the New task form. */
+export interface TaskTemplate {
+  value: string;
+  label: string;
+  title: string;
+  notes?: string;
+}
+
+/**
+ * The templates offered when creating a task: the sponsor checklist items,
+ * plus a few follow-ups the team does for most sponsors.
+ */
+export const TASK_TEMPLATES: TaskTemplate[] = [
+  ...DEFAULT_SPONSOR_TODOS.map((todo) => ({
+    value: todo.id.replace(/^todo-/, ""),
+    label: todo.title,
+    title: todo.title,
+  })),
+  {
+    value: "payment-follow-up",
+    label: "Follow up on payment",
+    title: "Follow up on payment",
+    notes: "Check whether the payment arrived. If not, email the sponsor contact with the amount and due date.",
+  },
+  {
+    value: "thank-you",
+    label: "Send thank-you to sponsor",
+    title: "Send thank-you to sponsor",
+    notes: "Send a thank-you note after the event, with photos if you have them.",
+  },
+  {
+    value: "event-recap",
+    label: "Collect event recap and photos for sponsor",
+    title: "Collect event recap and photos for sponsor",
+    notes: "Gather photos, attendance numbers and where their logo appeared.",
+  },
+];
+
+/**
+ * Fills the task title and notes from a template, keeping the due date,
+ * sponsor, event and assignee already chosen. An unknown template changes nothing.
+ */
+export function applyTemplate(values: TaskInput, templateValue: string): TaskInput {
+  const template = TASK_TEMPLATES.find((t) => t.value === templateValue);
+  if (!template) return values;
+  return { ...values, title: template.title, notes: template.notes };
 }

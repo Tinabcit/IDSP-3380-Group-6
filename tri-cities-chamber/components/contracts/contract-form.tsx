@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 
 import { usePlannerData } from "@/components/app-shell/planner-provider";
 import { useToast } from "@/components/app-shell/toast-provider";
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
+import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import ReviewTasksDialog from "@/components/review-tasks-dialog/review-tasks-dialog";
 import { buildDemoSummary, formatCurrency, simulateExtraction } from "@/lib/planner/contracts";
 import { foundNothing, readContractText, toContractGuess, type ContractGuess } from "@/lib/planner/contract-reader";
@@ -38,6 +39,14 @@ const NEW_PARTNER = "new";
  */
 let rowCounter = 0;
 const rowId = (prefix: string) => `${prefix}-${Date.now()}-${rowCounter++}`;
+
+/** Scrolls a field into the middle of the screen and puts the cursor in it. */
+function showField(id: string) {
+  const field = document.getElementById(id);
+  if (!field) return;
+  field.scrollIntoView({ behavior: "smooth", block: "center" });
+  field.focus({ preventScroll: true });
+}
 
 /** Error messages to show under fields that were filled in wrong. */
 interface Errors {
@@ -60,6 +69,7 @@ export function ContractForm() {
   const { today } = data;
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
+  const readErrorBox = useRef<HTMLDivElement>(null);
 
   const [fileName, setFileName] = useState<string | undefined>();
   const [reading, setReading] = useState(false);
@@ -173,6 +183,11 @@ export function ContractForm() {
     }
   }
 
+  // When a file cannot be read, bring the message into view so it is not missed.
+  useEffect(() => {
+    if (readError) readErrorBox.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [readError]);
+
   /** Closes the dialog and remembers the saved tasks until the contract is saved. */
   function handleReviewDone(saved: ProposedTask[]) {
     setKept(saved);
@@ -209,6 +224,10 @@ export function ContractForm() {
     if (!(amountNumber > 0)) next.amount = "Enter the total sponsorship amount.";
     if (next.sponsor || next.title || next.amount) {
       setErrors(next);
+      // Take the user to the first field that needs fixing.
+      if (next.sponsor) showField(creatingPartner ? "c-new-partner" : "c-partner");
+      else if (next.title) showField("c-title");
+      else showField("c-amount");
       return;
     }
 
@@ -305,12 +324,20 @@ export function ContractForm() {
           </span>
         </Button>
         {readError && (
-          <p
+          <div
+            ref={readErrorBox}
             role="alert"
-            className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
-            {readError}
-          </p>
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <div>
+              <p className="font-medium">We couldn&rsquo;t read this file</p>
+              <p className="mt-1">{readError}</p>
+              <p className="mt-1">
+                Check every field below before saving, or try a different PDF or Word (.docx) file.
+              </p>
+            </div>
+          </div>
         )}
         {autoFilled && (
           <p
@@ -366,6 +393,7 @@ export function ContractForm() {
           </Select>
           {sponsorId === NEW_PARTNER && (
             <Input
+              id="c-new-partner"
               value={newPartner}
               onChange={(e) => setNewPartner(e.target.value)}
               placeholder="New partner name"
@@ -562,6 +590,8 @@ export function ContractForm() {
           <Textarea id="c-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
         </div>
       </fieldset>
+
+      <FormErrorSummary errors={errors} />
 
       <div className="flex justify-end gap-2 border-t pt-4">
         <Button render={<Link href="/contracts" />} nativeButton={false} variant="outline">Cancel</Button>

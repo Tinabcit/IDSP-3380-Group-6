@@ -344,9 +344,7 @@ export function PartnersPage() {
                               </p>
 
                               <p className="text-xs text-muted-foreground">
-                                {ticket.recipient ||
-                                  "No recipient selected"}{" "}
-                                · {ticket.quantity} ticket(s)
+                                {ticket.quantity} ticket(s)
                               </p>
 
                               {ticket.eventName && (

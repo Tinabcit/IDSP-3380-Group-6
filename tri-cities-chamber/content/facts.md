@@ -1,4 +1,4 @@
-# Tu-Du: claims we can back up
+# Tu-Do: claims we can back up
 
 Only claims listed here may appear in marketing copy. Anything else is `[PLACEHOLDER]` until it has a source.
 
@@ -9,7 +9,7 @@ Each one can be checked in the running app. Describe them as they work today.
 | Claim | Source |
 |---|---|
 | You can upload a contract file (PDF or Word) to start a new contract. | `/contracts/new`, `components/contracts/contract-form.tsx` |
-| Tu-Du fills in the partner, event, amount and payment schedule for you to check. (Read from the file's text with simple pattern rules, in the browser. It can miss unusual wording and cannot read scanned PDFs: do not call it AI.) | `readContractText` in `lib/planner/contract-reader.ts` |
+| Tu-Do fills in the partner, event, amount and payment schedule for you to check. (Read from the file's text with simple pattern rules, in the browser. It can miss unusual wording and cannot read scanned PDFs: do not call it AI.) | `readContractText` in `lib/planner/contract-reader.ts` |
 | Every unpaid payment becomes a task on the calendar automatically. | `addContract` in `hooks/use-planner-store.ts` |
 | Ticking a payment on the contract also ticks its task, and the other way round. | `toggleContractItem` / `toggleTask` in `hooks/use-planner-store.ts` |
 | Each contract shows a history of who changed what. | Contract page, `components/contracts/activity-list.tsx` |
@@ -19,7 +19,7 @@ Each one can be checked in the running app. Describe them as they work today.
 
 ## Customer needs (source: Sept. 28 client meet and greet, recorded in README.md and docs/DISCOVERY.md)
 
-These are what the client told us, not results. Use them to describe the problem, not as proof Tu-Du works.
+These are what the client told us, not results. Use them to describe the problem, not as proof Tu-Do works.
 
 | Need | Client priority (1 to 5) | Source |
 |---|---|---|

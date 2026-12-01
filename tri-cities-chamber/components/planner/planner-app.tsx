@@ -6,6 +6,7 @@ import { addMonths, endOfMonth, isSameMonth, startOfMonth } from "date-fns";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useTasksFilters } from "@/components/app-shell/app-sidebar";
 import { usePlannerData } from "@/components/app-shell/planner-provider";
 import { useToast } from "@/components/app-shell/toast-provider";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/components/events/event-form-dialog";
 import { fromISODate, getMonthGrid, toISODate } from "@/lib/planner/dates";
 import { isValidISODate } from "@/lib/planner/events";
+import { calendarSearchResults, searchEvents, searchTasks } from "@/lib/planner/tasks";
 import {
   eventsOnDate,
   filterEvents,
@@ -38,6 +40,7 @@ import { DayPanel } from "./day-panel";
 import { FilterBar } from "./filter-bar";
 import { MonthGrid } from "./month-grid";
 import { MonthHeader } from "./month-header";
+import { SearchResults } from "./search-results";
 import { TaskFormDialog, type TaskFormState } from "./task-form-dialog";
 import { UpcomingPanel } from "./upcoming-panel";
 
@@ -57,6 +60,9 @@ export function PlannerApp() {
   const { today, lookups } = store;
   const toast = useToast();
   const dateParam = useSearchParams().get("date");
+  // The sidebar search box also narrows down the calendar.
+  const { search, setSearch } = useTasksFilters();
+  const searching = search.trim() !== "";
 
   const [viewMonth, setViewMonth] = useState(() =>
     startOfMonth(fromISODate(today)),
@@ -91,12 +97,22 @@ export function PlannerApp() {
   );
 
   const visibleEvents = useMemo(
-    () => filterEvents(store.events, filters, store.tasks),
-    [store.events, store.tasks, filters],
+    () => searchEvents(filterEvents(store.events, filters, store.tasks), search),
+    [store.events, store.tasks, filters, search],
   );
   const visibleTasks = useMemo(
-    () => filterTasks(store.tasks, filters, lookups.eventsById),
-    [store.tasks, filters, lookups.eventsById],
+    () =>
+      searchTasks(
+        filterTasks(store.tasks, filters, lookups.eventsById),
+        search,
+        lookups.eventsById,
+        lookups.sponsorsById,
+      ),
+    [store.tasks, filters, search, lookups.eventsById, lookups.sponsorsById],
+  );
+  const searchResults = useMemo(
+    () => (searching ? calendarSearchResults(visibleTasks, visibleEvents) : []),
+    [searching, visibleTasks, visibleEvents],
   );
 
   const summaries = useMemo(() => {
@@ -255,7 +271,7 @@ export function PlannerApp() {
     [],
   );
 
-  const filtersActive = hasActiveFilters(filters);
+  const filtersActive = hasActiveFilters(filters) || searching;
 
   return (
     <div className='flex flex-col'>
@@ -304,6 +320,14 @@ export function PlannerApp() {
               Showing {visibleEvents.length} of {store.events.length} events and{" "}
               {visibleTasks.length} of {store.tasks.length} tasks.
             </p>
+          )}
+          {searching && (
+            <SearchResults
+              query={search.trim()}
+              results={searchResults}
+              onPick={selectDate}
+              onClear={() => setSearch("")}
+            />
           )}
           <MonthHeader
             month={viewMonth}

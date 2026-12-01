@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyTemplate,
+  calendarSearchResults,
   eventBadge,
   paginate,
+  searchEvents,
   searchTasks,
   sortByDueDate,
   groupSidebarEvents,
   splitEvents,
   taskInputFrom,
+  TASK_TEMPLATES,
 } from '@/lib/planner/tasks';
 import type { ChamberEvent, Sponsor, Task } from '@/lib/planner/types';
 
@@ -182,5 +186,68 @@ describe('taskInputFrom', () => {
       priority: 'high',
       eventId: 'e1',
     });
+  });
+});
+
+describe('TASK_TEMPLATES', () => {
+  it('includes the sponsor checklist items and has unique values', () => {
+    const titles = TASK_TEMPLATES.map((t) => t.title);
+    expect(titles).toContain('Send sponsorship agreement to sponsor');
+    expect(titles).toContain('Follow up on payment');
+    const values = TASK_TEMPLATES.map((t) => t.value);
+    expect(new Set(values).size).toBe(values.length);
+  });
+});
+
+describe('applyTemplate', () => {
+  const base = { title: '', dueDate: '2026-03-01', assigneeId: 's1', sponsorId: 'sp1' };
+
+  it('fills the title and notes and keeps the other fields', () => {
+    const template = TASK_TEMPLATES.find((t) => t.notes)!;
+    const next = applyTemplate(base, template.value);
+    expect(next.title).toBe(template.title);
+    expect(next.notes).toBe(template.notes);
+    expect(next.dueDate).toBe('2026-03-01');
+    expect(next.sponsorId).toBe('sp1');
+  });
+
+  it('replaces whatever title was typed before', () => {
+    const template = TASK_TEMPLATES[0];
+    expect(applyTemplate({ ...base, title: 'Old' }, template.value).title).toBe(template.title);
+  });
+
+  it('leaves the values alone for an unknown template', () => {
+    expect(applyTemplate(base, 'nope')).toEqual(base);
+  });
+});
+
+describe('searchEvents', () => {
+  const events = [
+    event({ id: 'e1', name: "Mayor's BBQ", location: 'Town Centre Park' }),
+    event({ id: 'e2', name: 'Business Awards', sponsorName: 'RBC' }),
+    event({ id: 'e3', name: 'Golf Day' }),
+  ];
+
+  it('returns everything for a blank search', () => {
+    expect(searchEvents(events, '  ')).toHaveLength(3);
+  });
+
+  it('matches the name, location or typed sponsor name, ignoring case', () => {
+    expect(searchEvents(events, 'bbq').map((e) => e.id)).toEqual(['e1']);
+    expect(searchEvents(events, 'park').map((e) => e.id)).toEqual(['e1']);
+    expect(searchEvents(events, 'rbc').map((e) => e.id)).toEqual(['e2']);
+  });
+});
+
+describe('calendarSearchResults', () => {
+  it('merges tasks and events into one list, soonest first', () => {
+    const results = calendarSearchResults(
+      [task({ id: 't1', title: 'Pay', dueDate: '2025-03-10' })],
+      [event({ id: 'e1', name: 'Gala', startDate: '2025-03-05', endDate: '2025-03-05' })]
+    );
+    expect(results).toEqual([
+      { kind: 'event', id: 'e1', title: 'Gala', date: '2025-03-05' },
+      { kind: 'task', id: 't1', title: 'Pay', date: '2025-03-10' },
+    ]);
   });
 });

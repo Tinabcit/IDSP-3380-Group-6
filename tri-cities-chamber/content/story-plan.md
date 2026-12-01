@@ -26,7 +26,7 @@ the visitor's scroll, and the captions talk about what happens, not how.
 - The scene is a CSS 3D stage: a `perspective` wrapper, one "camera" element that moves and tilts,
   and flat HTML elements placed on the desk plane with `translate3d` and `rotateX/Y/Z`.
 - All story data (keyframes, windows, captions) lives in one file, e.g. `src/data/story.ts`.
-- No 3D models, no WebGL, no images except the Tu-Du logo. Paper, envelopes, laptop and mug are
+- No 3D models, no WebGL, no images except the Tu-Do logo. Paper, envelopes, laptop and mug are
   divs with CSS.
 
 ## Scene (what is on the desk at progress 0)
@@ -130,7 +130,7 @@ export const chapters = [
   { id: "mess",      window: [0.00, 0.20],
     caption: "A signed contract. Somewhere in this pile." },
   { id: "find",      window: [0.20, 0.40],
-    caption: "Upload it to Tu-Du, and it stops getting lost." },
+    caption: "Upload it to Tu-Do, and it stops getting lost." },
   { id: "highlight", window: [0.40, 0.70],
     caption: "We pull out the dates and amounts, so you don't have to type them." },
   { id: "tasks",     window: [0.70, 0.90],

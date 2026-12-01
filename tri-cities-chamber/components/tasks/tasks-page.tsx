@@ -36,7 +36,7 @@ const DUE_OPTIONS = [
 ] as const;
 
 /**
- * The tasks page: the "Tu Do Task Table". The sidebar (app-sidebar.tsx) is shared
+ * The tasks page: the "Tu-Do Task Table". The sidebar (app-sidebar.tsx) is shared
  * with every page; its search and event / partner picks filter this table.
  */
 export function TasksPage() {
@@ -160,10 +160,10 @@ export function TasksPage() {
 
       {/* ---------- Main: the task table ---------- */}
       <section
-        aria-label="Tu Do Task Table"
+        aria-label="Tu-Do Task Table"
         className="min-w-0 flex-1 rounded-lg border bg-card p-5"
       >
-        <h1 className="text-3xl font-bold tracking-tight">Tu Do Task Table</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Tu-Do Task Table</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Task details and scheduling for the current project.
         </p>
@@ -218,6 +218,7 @@ export function TasksPage() {
               onToggleAll: toggleAllOnPage,
             }}
             onViewDetails={(t) => setSelectedTaskId(t.id)}
+            onEdit={(t) => setSelectedTaskId(t.id)}
             sort={{
               direction,
               onToggle: () =>
