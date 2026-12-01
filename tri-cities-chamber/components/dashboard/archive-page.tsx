@@ -119,7 +119,7 @@ export function ArchivePage() {
                 <TableHead className="w-10">
                   <span className="sr-only">Done</span>
                 </TableHead>
-                <TableHead>Tu Do task name</TableHead>
+                <TableHead>Tu-Do task name</TableHead>
                 <TableHead>Event</TableHead>
                 <TableHead>Sponsor</TableHead>
                 <TableHead>Due date</TableHead>

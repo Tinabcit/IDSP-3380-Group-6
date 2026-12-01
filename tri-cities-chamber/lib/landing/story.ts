@@ -252,7 +252,7 @@ export const chapters: StoryChapter[] = [
   {
     from: 0.2,
     kicker: "Upload it",
-    title: "Upload it to Tu-Du, and it stops getting lost.",
+    title: "Upload it to Tu-Do, and it stops getting lost.",
     body: "Every contract gets its own page, with the partner, event and amount in one place.",
   },
   {

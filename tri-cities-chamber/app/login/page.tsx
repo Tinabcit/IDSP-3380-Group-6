@@ -18,7 +18,7 @@ export default function LoginPage() {
         </h1>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          Login to your Tu Du account to continue.
+          Login to your Tu-Do account to continue.
         </p>
 
         <form action={googleLogin} className="mt-8">

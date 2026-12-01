@@ -20,13 +20,14 @@ import { User, Plus, Sun, Moon, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { readThemeChoice, resolveTheme, saveThemeChoice, type ResolvedTheme } from "@/lib/theme";
 
 export default function SettingsPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [photo, setPhoto] = useState("");
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState<ResolvedTheme>("light");
   const [message, setMessage] = useState("");
 
   // Load settings saved in the browser
@@ -35,24 +36,15 @@ export default function SettingsPage() {
     setEmail(localStorage.getItem("email") || "");
     setPhoto(localStorage.getItem("profileImage") || "");
 
-    const savedTheme = localStorage.getItem("theme") || "light";
-    setTheme(savedTheme);
-
-    document.documentElement.classList.toggle(
-      "dark",
-      savedTheme === "dark"
-    );
+    // Show which look is on screen. The page itself was already themed before it painted.
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setTheme(resolveTheme(readThemeChoice(), prefersDark));
   }, []);
 
   // Change between light and dark mode
-  function changeTheme(newTheme: string) {
+  function changeTheme(newTheme: ResolvedTheme) {
     setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
-
-    document.documentElement.classList.toggle(
-      "dark",
-      newTheme === "dark"
-    );
+    saveThemeChoice(newTheme);
   }
 
   // Upload a profile picture
@@ -84,7 +76,6 @@ export default function SettingsPage() {
       localStorage.setItem("username", username);
       localStorage.setItem("email", email);
       localStorage.setItem("profileImage", photo);
-      localStorage.setItem("theme", theme);
 
       setPassword("");
 

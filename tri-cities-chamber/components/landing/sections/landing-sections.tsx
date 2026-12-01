@@ -39,7 +39,7 @@ const STEPS = [
     id: "upload",
     solves: "Takes too long",
     title: "Upload the contract",
-    body: "Drop in a PDF or Word file. Tu-Du fills in the partner, event, amount and payment schedule for you to check.",
+    body: "Drop in a PDF or Word file. Tu-Do fills in the partner, event, amount and payment schedule for you to check.",
   },
   {
     id: "tasks",
@@ -58,7 +58,7 @@ const STEPS = [
 const FAQS = [
   {
     q: "Can anyone use this?",
-    a: "Yes. Tu-Du is built so someone new to the team, like a short-term intern, can find their way around without training. It works on phone, laptop and desktop.",
+    a: "Yes. Tu-Do is built so someone new to the team, like a short-term intern, can find their way around without training. It works on phone, laptop and desktop.",
   },
   {
     q: "Does the document reader only work for contracts?",
@@ -139,7 +139,7 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
               The solution
             </p>
             <p className="lp-problem__solution-text">
-              Tu-Du reads the contract and turns it into tasks, so the dates
+              Tu-Do reads the contract and turns it into tasks, so the dates
               live in one calendar instead of in your head.
             </p>
           </Reveal>
@@ -149,7 +149,7 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
       {/* Introduction: demo video */}
       <section className="lp-demo" aria-labelledby="lp-demo-title">
         <div className="lp-section__inner">
-          <p className="lp-section__kicker">Meet Tu-Du</p>
+          <p className="lp-section__kicker">Meet Tu-Do</p>
           <h2 id="lp-demo-title" className="lp-section__title">
             See it in two minutes.
           </h2>
@@ -202,7 +202,7 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
             <figure className="lp-testimonial__card">
               <blockquote className="lp-testimonial__quote">
                 <p>
-                  “[PLACEHOLDER] Nicole’s quote about how Tu-Du helps her, in
+                  “[PLACEHOLDER] Nicole’s quote about how Tu-Do helps her, in
                   her own words.”
                 </p>
               </blockquote>

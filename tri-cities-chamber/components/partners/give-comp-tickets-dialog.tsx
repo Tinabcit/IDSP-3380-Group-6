@@ -7,7 +7,6 @@ import { Ticket, X, MapPin, Plus } from "lucide-react";
 // Information for each complimentary ticket
 export type CompTicket = {
   id: string;
-  recipient: string;
   sponsorName: string;
   quantity: number;
   ticketType: string;
@@ -28,12 +27,6 @@ type Props = {
   sponsorName?: string;
 };
 
-const recipients = [
-  "Alice Ross",
-  "Marcus Reed",
-  "Sarah Jenkins",
-];
-
 const ticketTypes = [
   "General Admission",
   "VIP Access",
@@ -46,7 +39,6 @@ export default function GiveCompTicketsDialog({
   onSave,
   sponsorName = "",
 }: Props) {
-  const [recipient, setRecipient] = useState("");
   const [sponsor, setSponsor] = useState(sponsorName);
   const [quantity, setQuantity] = useState(1);
   const [ticketType, setTicketType] = useState("General Admission");
@@ -104,11 +96,6 @@ export default function GiveCompTicketsDialog({
       return;
     }
 
-    if (status === "Issued" && !recipient) {
-      setError("Please select a recipient.");
-      return;
-    }
-
     if (!Number.isInteger(quantity) || quantity < 1) {
       setError("Please enter at least one ticket.");
       return;
@@ -116,7 +103,6 @@ export default function GiveCompTicketsDialog({
 
     const ticket: CompTicket = {
       id: crypto.randomUUID(),
-      recipient,
       sponsorName: sponsor.trim(),
       quantity,
       ticketType,
@@ -180,34 +166,6 @@ export default function GiveCompTicketsDialog({
 
         {/* Form */}
         <div className="space-y-4 overflow-y-auto p-5">
-          {/* Recipient */}
-          <section className={sectionStyle}>
-            <h3 className="font-semibold">
-              Recipient
-            </h3>
-
-            <div className="flex flex-wrap gap-2">
-              {recipients.map((name) => (
-                <button
-                  type="button"
-                  key={name}
-                  onClick={() => {
-                    setRecipient(name);
-                    setError("");
-                  }}
-                  aria-pressed={recipient === name}
-                  className={
-                    recipient === name
-                      ? selectedStyle
-                      : optionStyle
-                  }
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          </section>
-
           {/* Sponsor Details */}
           <section className={sectionStyle}>
             <h3 className="font-semibold">
