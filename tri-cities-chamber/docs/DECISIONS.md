@@ -251,3 +251,31 @@ Context: After event types became Signature / Series / One-off, the Events page 
 Decision: The Events page now uses groupSidebarEvents, the same as the sidebar: Signature Events, Event Series and One-off Events (not finished yet, soonest first), then Past (most recent first). This replaces the Events page part of the 2026-11-27 "Simpler event screens" entry. vite ^8 is added as a dev dependency (approved by the team) so npm test runs.
 
 Alternatives considered: Keeping Upcoming / Past on the Events page (rejected: the team wants the same groups as the sidebar).
+
+## 2026-11-30 — Contract reader sends uploads to Claude (testing only)
+
+Context: The New contract page only guessed fields from the file name (simulateExtraction). The team wants to test real reading of a contract that also suggests tasks.
+
+Decision: Add one server route, app/api/contracts/read/route.ts, the app's first backend code. It takes the uploaded file plus the partners and events from the browser and sends it to Claude (claude-opus-5-5, structured JSON output, server-side refusal fallback on). PDFs are sent as documents; .docx files are turned into text with mammoth first; old .doc files are refused. Claude returns the title, partner, event, total, signed / expiration / renewal dates, payments and other obligations. lib/planner/contract-reader.ts checks the answer and turns it into form values: known partners and events are matched by name, a new partner name pre-fills "Add a new partner", undated payments get a date 30 days out, and the other obligations open in Review tasks. Nothing is saved until the person presses Save, as before. Without ANTHROPIC_API_KEY in .env.local, the form shows why and falls back to the file-name guesses. New dependencies: @anthropic-ai/sdk and mammoth (approved by the team).
+
+Consequences: Each upload costs API usage, and the contract is sent to Anthropic. The route has no login check while AUTH_DISABLED is on, so keep it to local testing. Marketing copy still must not say AI reads the contract (content/facts.md) until the team decides to ship this.
+
+Alternatives considered: Reading the text in the browser with pattern rules (pdfjs-dist, mammoth) and no AI (rejected for testing: misses real-world wording).
+
+## 2026-11-30 — Contract reader uses free pattern rules instead of Claude
+
+Context: The same-day "Contract reader sends uploads to Claude" entry needed paid API credit for every upload. The team wants a free reader for testing.
+
+Decision: That entry is reversed. The Claude route (app/api/contracts/read) and @anthropic-ai/sdk are removed, so the app is frontend-only again and nothing is sent anywhere. The uploaded file's text is read in the browser (components/contracts/contract-file-text.ts: pdfjs-dist for PDFs, mammoth for .docx), and readContractText in lib/planner/contract-reader.ts finds the parts with pattern rules: dates written several ways, dollar amounts, the total, payments (deposit / balance / instalment sentences, including "25% deposit"), signed / expiration / renewal dates, the partner and event (known names first, then "Sponsor:" / "Event:" labels or "between ... and X (the Sponsor)"), and other obligations such as logo files, signage, tables, tickets, recognition, invoices, insurance and reports. Undated payments are due 30 days out; undated tasks are due on the event date when it is known. If the file has no readable text (for example a scanned PDF) or is an old .doc, the form says why and falls back to the file-name guesses. A sample PDF for testing is in docs/samples/sample-sponsorship-contract.pdf. New dependency: pdfjs-dist (approved by the team); mammoth stays.
+
+Consequences: Free, private and instant, but it only understands common wording, so people must check every field before saving (the form says so). Marketing copy must still not say AI reads the contract.
+
+Alternatives considered: Keeping Claude (rejected: paid per upload). A fixed demo answer (rejected: does not read the real file).
+
+## 2026-11-30 — Contract reader handles pillar partnership proposals and comp tickets
+
+Context: The client's real agreements are pillar partnership proposals (a benefits table, a list of comp tickets per signature event, "Total Program Valuation" vs "Investment", an effective date, no payment schedule). Comp tickets were on the backlog as post-MVP; the team brought them into scope for the reader.
+
+Decision: readContractText now also reads this layout. Comp tickets become tasks (findCompTickets): a header like "Two complimentary tickets ... following events:" followed by "Month: Event" lines gives one "Send 2 comp tickets: <event>" task per line, due on the 1st of that month (the first one on or after the effective date); one-line benefits such as "4 VIP Tickets" or "8 entries to Golf Classic" give a task named after the event or the numbered section they sit in. The amount is the one after "Investment" / "fee" / "price" (not the valuation). With no payment schedule, one "Annual payment" (or "Full payment") of the amount is due on the effective date. "Annual renewal" plus an effective date sets the renewal date one year later. The partner is also read from "<Name> Pillar Partner Benefits", and the title gets the partner's name in front. More benefit rules were added (media announcement, member email, banner ad, newsletter ad, member directory); "annual report" no longer counts as a post-event report. Tests use a paraphrased proposal with a made-up partner and no contact details.
+
+Consequences: Comp tickets show up as ordinary tasks in Review tasks, so staff choose which to keep. There is still no separate comp-ticket count on a contract or event; that linking stays on the backlog.

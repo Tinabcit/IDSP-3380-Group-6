@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import ReviewTasksDialog from "@/components/review-tasks-dialog/review-tasks-dialog";
 import { buildDemoSummary, formatCurrency, simulateExtraction } from "@/lib/planner/contracts";
+import { foundNothing, readContractText, toContractGuess, type ContractGuess } from "@/lib/planner/contract-reader";
 import { formatShortDate, shiftISODate } from "@/lib/planner/dates";
 import { suggestTasks, toTaskInput, type ProposedTask } from "@/lib/planner/proposed-tasks";
 import type { PaymentInstalment } from "@/lib/planner/types";
@@ -47,7 +48,8 @@ interface Errors {
 
 /**
  * The "New contract" page (/contracts/new).
- * You can upload a file (we pretend to read it and fill the fields in), then
+ * You can upload a file (its text is read in the browser and pattern rules fill
+ * the fields in; if nothing is found we fall back to guessing from the file name), then
  * check or edit the partner, event, amount and payments.
  * On save it creates the contract plus reminder tasks on the calendar, then
  * takes you to the new contract's page.
@@ -61,7 +63,9 @@ export function ContractForm() {
 
   const [fileName, setFileName] = useState<string | undefined>();
   const [reading, setReading] = useState(false);
-  const [autoFilled, setAutoFilled] = useState(false);
+  // How the fields were filled from the file: read from its text, or guessed from its name.
+  const [autoFilled, setAutoFilled] = useState<"read" | "guessed" | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
   const [proposed, setProposed] = useState<ProposedTask[]>([]);
   const [kept, setKept] = useState<ProposedTask[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -86,45 +90,87 @@ export function ContractForm() {
   const amountNumber = Number(amount);
   const scheduled = payments.reduce((n, p) => n + p.amount, 0);
 
+  /** Puts what Claude found into the form, then opens Review tasks if it found any. */
+  function applyGuess(guess: ContractGuess) {
+    if (guess.sponsorId) setSponsorId(guess.sponsorId);
+    else if (guess.newPartnerName) {
+      setSponsorId(NEW_PARTNER);
+      setNewPartner(guess.newPartnerName);
+    }
+    if (guess.eventId) setEventId(guess.eventId);
+    if (guess.title) setTitle(guess.title);
+    if (guess.amount) setAmount(String(guess.amount));
+    if (guess.signedDate) setSignedDate(guess.signedDate);
+    if (guess.expirationDate) setExpirationDate(guess.expirationDate);
+    if (guess.renewalDate) setRenewalDate(guess.renewalDate);
+    setPayments(guess.payments.map((p) => ({ ...p, id: rowId("pay"), paid: false })));
+    setProposed(guess.tasks);
+    setKept([]);
+    if (guess.tasks.length > 0) setReviewOpen(true);
+  }
+
+  /** The old stand-in: fills the form with best guesses from the file name only. */
+  function applyFileNameGuess(fileName: string) {
+    const guess = simulateExtraction(fileName, data.sponsors, data.events, {
+      today,
+      deposit: shiftISODate(today, 14),
+      balance: shiftISODate(today, 45),
+    });
+    if (guess.sponsorId) setSponsorId(guess.sponsorId);
+    if (guess.eventId) setEventId(guess.eventId);
+    if (guess.title) setTitle(guess.title);
+    if (guess.amount) setAmount(String(guess.amount));
+    if (guess.payments) {
+      setPayments(guess.payments.map((p) => ({ ...p, id: rowId("pay") })));
+    }
+    const guessedSponsor = data.sponsors.find((s) => s.id === guess.sponsorId);
+    const guessedEvent = data.events.find((e) => e.id === guess.eventId);
+    setProposed(
+      suggestTasks({
+        fileName,
+        eventName: guessedEvent?.name ?? guess.title ?? "",
+        sponsorName: guessedSponsor?.name ?? "",
+        eventDate: guessedEvent?.startDate ?? shiftISODate(today, 45),
+      })
+    );
+    setKept([]);
+    setReviewOpen(true);
+  }
+
   /**
-   * Runs when a file is chosen. After a short pretend "reading" delay it fills
-   * the form with best guesses (see simulateExtraction), then opens the Review
-   * tasks dialog with tasks read from the file.
+   * Runs when a file is chosen. Reads the file's text in the browser and fills
+   * the form from it (see readContractText). If the file cannot be read, or no
+   * details are found (for example a scanned PDF), it says so and falls back
+   * to guessing from the file name.
    */
-  function handleFile(file: File | undefined) {
+  async function handleFile(file: File | undefined) {
     if (!file) return;
     setFileName(file.name);
     setReading(true);
-    // Stand-in for real extraction: wait a moment, then fill in best guesses.
-    window.setTimeout(() => {
-      const guess = simulateExtraction(file.name, data.sponsors, data.events, {
-        today,
-        deposit: shiftISODate(today, 14),
-        balance: shiftISODate(today, 45),
-      });
-      if (guess.sponsorId) setSponsorId(guess.sponsorId);
-      if (guess.eventId) setEventId(guess.eventId);
-      if (guess.title) setTitle(guess.title);
-      if (guess.amount) setAmount(String(guess.amount));
-      if (guess.payments) {
-        setPayments(guess.payments.map((p) => ({ ...p, id: rowId("pay") })));
+    setReadError(null);
+    setErrors({});
+    try {
+      const { contractFileText } = await import("./contract-file-text");
+      const text = await contractFileText(file);
+      const result = readContractText(text, data.sponsors, data.events, file.name, today);
+      if (foundNothing(result)) {
+        throw new Error(
+          "No payment details were found in this file (scanned PDFs have no text to read), so the fields were guessed from the file name."
+        );
       }
-      const guessedSponsor = data.sponsors.find((s) => s.id === guess.sponsorId);
-      const guessedEvent = data.events.find((e) => e.id === guess.eventId);
-      setProposed(
-        suggestTasks({
-          fileName: file.name,
-          eventName: guessedEvent?.name ?? guess.title ?? "",
-          sponsorName: guessedSponsor?.name ?? "",
-          eventDate: guessedEvent?.startDate ?? shiftISODate(today, 45),
-        })
+      applyGuess(toContractGuess(result, data.sponsors, data.events, today));
+      setAutoFilled("read");
+    } catch (error) {
+      setReadError(
+        error instanceof Error && error.message
+          ? error.message
+          : "The file could not be read, so the fields were guessed from the file name."
       );
-      setKept([]);
-      setReviewOpen(true);
-      setErrors({});
-      setAutoFilled(true);
+      applyFileNameGuess(file.name);
+      setAutoFilled("guessed");
+    } finally {
       setReading(false);
-    }, 900);
+    }
   }
 
   /** Closes the dialog and remembers the saved tasks until the contract is saved. */
@@ -258,6 +304,14 @@ export function ContractForm() {
             {fileName && !reading ? "Choose a different file" : "Tap to choose a file"}
           </span>
         </Button>
+        {readError && (
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {readError}
+          </p>
+        )}
         {autoFilled && (
           <p
             role="status"
@@ -265,8 +319,9 @@ export function ContractForm() {
           >
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span>
-              Demo: these fields were guessed from the file name. Check every one before saving.
-              The finished version will read the contract itself.
+              {autoFilled === "read"
+                ? "We read the contract and filled in what we found. Check every field before saving, since unusual wording can be missed."
+                : "Demo: these fields were guessed from the file name. Check every one before saving."}
             </span>
           </p>
         )}
