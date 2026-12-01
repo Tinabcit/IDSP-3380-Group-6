@@ -11,10 +11,6 @@
 
 <br/>
 
-[![Live demo](https://img.shields.io/badge/Live_Demo-Try_Tu--Do-FFC107?style=for-the-badge&labelColor=0B1120)](https://ADD-VERCEL-URL-HERE)
-
-<br/>
-
 ![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
