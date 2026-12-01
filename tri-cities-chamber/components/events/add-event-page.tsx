@@ -9,6 +9,7 @@ import { EventFormFields } from "@/components/events/event-form-fields";
 import { UploadCard } from "@/components/events/upload-card";
 import ReviewTasksDialog from "@/components/review-tasks-dialog/review-tasks-dialog";
 import { Button } from "@/components/ui/button";
+import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import {
   cleanSponsors,
   emptyEventForm,
@@ -149,6 +150,7 @@ export function AddEventPage() {
         onChange={change}
         sponsorSuggestions={data.sponsors.map((s) => s.name)}
       />
+      <FormErrorSummary errors={errors} />
       <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" onClick={() => router.back()}>
           Cancel

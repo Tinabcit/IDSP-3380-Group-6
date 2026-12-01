@@ -5,6 +5,7 @@ import { useState } from "react";
 import { usePlannerData } from "@/components/app-shell/planner-provider";
 import { EventFormFields } from "@/components/events/event-form-fields";
 import { Button } from "@/components/ui/button";
+import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import {
   Dialog,
   DialogContent,
@@ -102,6 +103,7 @@ function EventForm({
         sponsorSuggestions={data.sponsors.map((s) => s.name)}
         autoFocus
       />
+      <FormErrorSummary errors={errors} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
