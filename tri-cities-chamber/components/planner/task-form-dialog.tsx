@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatShortDate } from "@/lib/planner/dates";
+import { applyTemplate, TASK_TEMPLATES } from "@/lib/planner/tasks";
 import type {
   ChamberEvent,
   ISODate,
@@ -125,6 +126,7 @@ function TaskForm({
 
   const [values, setValues] = useState<TaskInput>(initial);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [template, setTemplate] = useState<string | null>(null);
 
   const sortedEvents = [...events].sort((a, b) =>
     a.startDate.localeCompare(b.startDate)
@@ -134,6 +136,13 @@ function TaskForm({
   function update<K extends keyof TaskInput>(key: K, value: TaskInput[K]) {
     setValues((v) => ({ ...v, [key]: value }));
     if (key in errors) setErrors((e) => ({ ...e, [key]: undefined }));
+  }
+
+  /** Fills the title and notes from the picked template. They can still be edited after. */
+  function pickTemplate(value: string) {
+    setTemplate(value);
+    setValues((v) => applyTemplate(v, value));
+    setErrors((e) => ({ ...e, title: undefined }));
   }
 
   /**
@@ -172,6 +181,30 @@ function TaskForm({
           Give it a title and due date. Link a sponsor or event so the team can find it later.
         </DialogDescription>
       </DialogHeader>
+
+      {!isEdit && (
+        <div className="grid gap-2">
+          <Label htmlFor="task-template">
+            Start from a template <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <Select
+            value={template}
+            onValueChange={(v) => v && pickTemplate(v)}
+            items={TASK_TEMPLATES.map((t) => ({ value: t.value, label: t.label }))}
+          >
+            <SelectTrigger id="task-template" className="w-full">
+              <SelectValue placeholder="Choose a common task" />
+            </SelectTrigger>
+            <SelectContent>
+              {TASK_TEMPLATES.map((t) => (
+                <SelectItem key={t.value} value={t.value}>
+                  {t.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <div className="grid gap-2">
         <Label htmlFor="task-title">Task title</Label>

@@ -138,7 +138,7 @@ export function ContractStory({ cta }: { cta: ReactNode }) {
   return (
     <section
       ref={sectionRef}
-      aria-label="How Tu-Du works"
+      aria-label="How Tu-Do works"
       className="relative bg-background"
       style={{ height: reduced ? "auto" : `${STORY_LENGTH_VH}vh` }}
     >

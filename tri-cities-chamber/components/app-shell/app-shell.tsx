@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import Image from "next/image";
+import { TudoLogo } from "@/components/app-shell/tudo-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Download } from "lucide-react";
@@ -63,8 +63,8 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
                 href="/home"
                 className="flex min-w-0 items-center gap-2 text-base font-bold leading-tight"
               >
-                <Image src="/tudu-logo.png" alt="" width={407} height={408} className="h-8 w-8 shrink-0" />
-                <span className="truncate">TuDu</span>
+                <TudoLogo className="h-8" />
+                <span className="truncate">Tu-Do</span>
               </Link>
               {data && (
                 <div className="ml-auto flex items-center gap-2">

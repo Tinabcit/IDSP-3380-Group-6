@@ -36,7 +36,7 @@
 
 ### Product summary
 
-Tu-Du (always written with the hyphen) is a contract reader that turns sponsorship agreements into tasks. Staff upload a signed contract, check what Tu-Du found (partner, event, amount, payment dates), and every payment becomes a reminder on a shared calendar and task list. Each contract keeps a history of who changed what, so anyone on the team, including a new intern, can see what is due and why. It is built for the Tri-Cities Chamber of Commerce and is still in development.
+Tu-Do (always written with the hyphen) is a contract reader that turns sponsorship agreements into tasks. Staff upload a signed contract, check what Tu-Do found (partner, event, amount, payment dates), and every payment becomes a reminder on a shared calendar and task list. Each contract keeps a history of who changed what, so anyone on the team, including a new intern, can see what is due and why. It is built for the Tri-Cities Chamber of Commerce and is still in development.
 
 ### Audience and the core problem
 
@@ -52,7 +52,7 @@ Tu-Du (always written with the hyphen) is a contract reader that turns sponsorsh
   - White `#FFFFFF` (backgrounds)
   - Do not use peach (the old hero color `#FFCDBD`) anywhere.
 - Font: Public Sans for everything (loaded in `app/layout.tsx` via `next/font/google`).
-- Logo: `public/tudu-logo.png` (408x408, navy ring with a blue checkmark on a sticky note). App icon: `app/icon.png`.
+- Logo: `public/tudo-logo-light.png` (navy "TU-DO" with a yellow checkmark in a blue circle, for light mode) and `public/tudo-logo-dark.png` (cream version, for dark mode). Use `components/app-shell/tudo-logo.tsx`, which swaps them by theme. App icon: `app/icon.png`.
 
 ### Tone of voice
 

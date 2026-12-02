@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpDown, MoreVertical } from "lucide-react";
+import { ArrowUpDown, CalendarDays, MoreVertical } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -52,7 +52,9 @@ interface TaskTableProps {
   sort?: TaskTableSort;
   /** When given, clicking a task name calls this (the home page opens the task details pop-up). */
   onViewDetails?: (task: Task) => void;
-  /** Show the calendar link at the end of each row. Defaults to true. */
+  /** When given, the three-dots button at the end of each row calls this to edit the task. */
+  onEdit?: (task: Task) => void;
+  /** Show the edit and calendar buttons at the end of each row. Defaults to true. */
   showActions?: boolean;
   emptyMessage?: string;
 }
@@ -70,6 +72,7 @@ export function TaskTable({
   selection,
   sort,
   onViewDetails,
+  onEdit,
   showActions = true,
   emptyMessage = "No tasks match these filters.",
 }: TaskTableProps) {
@@ -126,7 +129,7 @@ export function TaskTable({
                 />
               </TableHead>
             )}
-            <TableHead className={head}>Tu Do Task Name</TableHead>
+            <TableHead className={head}>Tu-Do Task Name</TableHead>
             <TableHead className={head}>Event</TableHead>
             <TableHead className={head}>Sponsor</TableHead>
             <TableHead className={cn(head, "text-xs")}>
@@ -148,7 +151,7 @@ export function TaskTable({
               )}
             </TableHead>
             {showActions && (
-              <TableHead className="h-auto w-8 px-3 py-2 text-foreground">
+              <TableHead className="h-auto w-20 px-3 py-2 text-foreground">
                 <span className="sr-only">Actions</span>
               </TableHead>
             )}
@@ -173,6 +176,7 @@ export function TaskTable({
               checked={selection?.selected.has(t.id)}
               onToggle={selection ? () => selection.onToggleRow(t.id) : undefined}
               onViewDetails={onViewDetails ? () => onViewDetails(t) : undefined}
+              onEdit={onEdit ? () => onEdit(t) : undefined}
               eventName={t.eventId ? eventsById.get(t.eventId)?.name : undefined}
               sponsorName={t.sponsorId ? sponsorsById.get(t.sponsorId)?.name : undefined}
               showActions={showActions}
@@ -184,13 +188,14 @@ export function TaskTable({
   );
 }
 
-/** One row: optional tick box, task name, event, sponsor, due date (red when overdue) and an optional calendar link. */
+/** One row: optional tick box, task name, event, sponsor, due date (red when overdue) and optional edit / calendar buttons. */
 function TaskRow({
   task,
   today,
   checked,
   onToggle,
   onViewDetails,
+  onEdit,
   eventName,
   sponsorName,
   showActions,
@@ -200,6 +205,7 @@ function TaskRow({
   checked?: boolean;
   onToggle?: () => void;
   onViewDetails?: () => void;
+  onEdit?: () => void;
   eventName?: string;
   sponsorName?: string;
   showActions: boolean;
@@ -258,13 +264,27 @@ function TaskRow({
       </TableCell>
       {showActions && (
         <TableCell className="px-3 py-3">
-          <Link
-            href={`/calendar?date=${task.dueDate}`}
-            aria-label={`View ${task.title} on the calendar`}
-            className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <MoreVertical className="h-4 w-4" aria-hidden />
-          </Link>
+          <div className="flex items-center justify-end gap-2">
+            <Link
+              href={`/calendar?date=${task.dueDate}`}
+              aria-label={`View ${task.title} on the calendar`}
+              title="View on calendar"
+              className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <CalendarDays className="h-4 w-4" aria-hidden />
+            </Link>
+            {onEdit && (
+              <button
+                type="button"
+                onClick={onEdit}
+                aria-label={`Edit ${task.title}`}
+                title="Edit task"
+                className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <MoreVertical className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </div>
         </TableCell>
       )}
     </TableRow>

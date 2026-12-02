@@ -1,6 +1,6 @@
 
 import { Suspense } from "react";
-import Image from "next/image";
+import { TudoLogo } from "@/components/app-shell/tudo-logo";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
@@ -131,7 +131,7 @@ function StartNow() {
 }
 
 /**
- * Main Tu-Du landing page: the header, the scroll story hero, then the sections below it.
+ * Main Tu-Do landing page: the header, the scroll story hero, then the sections below it.
  */
 export function LandingPage() {
   return (
@@ -142,18 +142,11 @@ export function LandingPage() {
         <Link
           href="/"
           className="flex items-center gap-2 text-xl font-bold"
-          aria-label="Tu-Du home"
+          aria-label="Tu-Do home"
         >
-          <Image
-            src="/tudu-logo.png"
-            alt="Tu-Du logo"
-            width={407}
-            height={408}
-            priority
-            className="h-10 w-10 object-contain"
-          />
+          <TudoLogo priority alt="Tu-Do logo" className="h-10" />
 
-          <span>Tu-Du</span>
+          <span>Tu-Do</span>
         </Link>
 
         {/* Authentication and Theme */}

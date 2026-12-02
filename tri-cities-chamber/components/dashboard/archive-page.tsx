@@ -119,7 +119,7 @@ export function ArchivePage() {
                 <TableHead className="w-10">
                   <span className="sr-only">Done</span>
                 </TableHead>
-                <TableHead>Tu Do task name</TableHead>
+                <TableHead>Tu-Do task name</TableHead>
                 {/* Event and sponsor get their own columns from md up; below that they sit under the task name. */}
                 <TableHead className="hidden md:table-cell">Event</TableHead>
                 <TableHead className="hidden md:table-cell">Sponsor</TableHead>

@@ -5,7 +5,7 @@ import { signIn } from "@/auth";
 
 /**
  * Opens Google authentication.
- * After successful login, redirects to the Tu Du dashboard.
+ * After successful login, redirects to the Tu-Do dashboard.
  */
 export async function googleSignIn() {
   await signIn(
