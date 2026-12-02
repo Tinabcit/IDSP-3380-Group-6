@@ -122,11 +122,11 @@ Tu-Do is complete and was handed over to the Tri-Cities Chamber of Commerce in D
       The project's top contributor. Architected the app and its data layer, built the core calendar, events, reminders and sponsor features, and wrote most of the automated tests. Also led the team's development process, from planning and testing to code reviews.
       <br/><br/>
       <b>Tina Shabestari</b><br/>
-      <sub><i>Developer</i></sub><br/>
+      <sub><i>Lead Developer</i></sub><br/>
       Built the first contract reader prototype and the payment and renewal reminders that keep contracts on track. Also created the sign-up, login and settings pages, the task details and review pop-ups, and comp tickets for partners.
       <br/><br/>
       <b>Ria Bhullar</b><br/>
-      <sub><i>Database Developer</i></sub><br/>
+      <sub><i>Database Developer and Lead Developer</i></sub><br/>
       Explored how Tu-Do could move to a real database by building a prototype for sponsors and tickets with Supabase and Prisma. Also reviewed and merged teammates' pull requests.
     </td>
     <td valign="top">
