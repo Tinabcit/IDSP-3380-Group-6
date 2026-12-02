@@ -254,6 +254,17 @@
   opacity: 0.8;
 }
 
+/* ---------- Due this week ---------- */
+
+.lp-week {
+  background: hsl(var(--background));
+  border-top: 1px solid hsl(var(--border));
+}
+
+.lp-week__strip {
+  margin-top: 48px;
+}
+
 /* ---------- USP: demo steps ---------- */
 
 .lp-steps {

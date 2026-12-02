@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { MotionConfig, motion } from "framer-motion";
 
+import { DueDates, type DueDay } from "@/components/dashboard/duedates";
+
 import "./landing-sections.css";
 
 /*
@@ -54,6 +56,20 @@ const STEPS = [
     body: "Tick a deliverable on the contract and its task ticks too. Renewal dates show up as reminders, and every change is logged.",
   },
 ] as const;
+
+/**
+ * Sample week for the "due this week" section. Edit freely: one entry per day,
+ * leave `label` out on a day with nothing due. Dates are ISO ("YYYY-MM-DD").
+ */
+const DUE_THIS_WEEK: DueDay[] = [
+  { date: "2026-12-07", label: "Deposit due" },
+  { date: "2026-12-08" },
+  { date: "2026-12-09", label: "Send logo files" },
+  { date: "2026-12-10" },
+  { date: "2026-12-11", label: "Balance due" },
+  { date: "2026-12-12" },
+  { date: "2026-12-13", label: "Renewal reminder" },
+];
 
 const FAQS = [
   {
@@ -198,6 +214,24 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
         </div>
       </section>
 
+      {/* Due this week: the dashboard's due dates strip with sample data */}
+      <section className="lp-week" aria-labelledby="lp-week-title">
+        <div className="lp-section__inner">
+          <p className="lp-section__kicker">Got something due this week?</p>
+          <h2 id="lp-week-title" className="lp-section__title">
+            Everything that&apos;s due this week is on one page.
+          </h2>
+          <Reveal className="lp-week__strip">
+            <DueDates
+              days={DUE_THIS_WEEK}
+              title="This week"
+              caption="What's due each day"
+              columnsClassName="grid-cols-4 sm:grid-cols-7"
+            />
+          </Reveal>
+        </div>
+      </section>
+
       {/* Testimonial */}
       <section className="lp-testimonial" aria-label="What our client says">
         <div className="lp-section__inner">
@@ -205,11 +239,11 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
             <figure className="lp-testimonial__card">
               <blockquote className="lp-testimonial__quote">
                 <p>
-                  “As a non-profit hosting over 50 events a year, we rely
+                  &ldquo;As a non-profit hosting over 50 events a year, we rely
                   heavily on our sponsors to help us bring best-in-class
                   programming to our community. Tracking and fulfilling all of
                   those commitments used to feel nearly impossible, but Tu-Do
-                  has been a game-changer.”
+                  has been a game-changer.&rdquo;
                 </p>
               </blockquote>
               <figcaption className="lp-testimonial__author">
