@@ -23,7 +23,7 @@ export function DashboardPage() {
         title="Tu Do Dashboard"
         subtitle="A clear view of due dates across your events and projects."
       />
-      <div className="flex w-fit max-w-full overflow-x-auto rounded-lg border bg-card text-card-foreground">
+      <div className="grid w-full grid-cols-3 rounded-lg border bg-card text-card-foreground sm:w-fit">
         <CardInfo headingText="Tasks" numberInfo={data.tasks.length} />
         <CardInfo headingText="Events" numberInfo={data.events.length} />
         <CardInfo headingText="Sponsors" numberInfo={data.sponsors.length} />

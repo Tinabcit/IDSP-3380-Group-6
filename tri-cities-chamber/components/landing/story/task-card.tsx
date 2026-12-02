@@ -38,8 +38,8 @@ export function TaskCard({
       aria-hidden="true"
       className={`absolute flex items-center gap-2 rounded-md px-2.5 text-[13px] font-semibold shadow-[0_10px_20px_rgba(0,0,0,.18)] ${
         isHeader
-          ? "bg-[#262B68] text-white"
-          : "border-l-4 border-[#262B68] bg-white text-[#1D3A5E]"
+          ? "bg-[#001D3D] text-[#FFFFE8]"
+          : "border-l-4 border-[#FFC300] bg-white text-[#001D3D]"
       }`}
       style={{
         left: start.x,
@@ -56,12 +56,12 @@ export function TaskCard({
     >
       {!isHeader && (
         <svg viewBox="0 0 24 24" className="h-4 w-4 flex-none" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="#1D3A5E" strokeWidth="2" />
+          <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="#001D3D" strokeWidth="2" />
           {term.id === "deposit" && (
             <motion.path
               d="M6.5 12.5l3.5 3.5L18 7.5"
               fill="none"
-              stroke="#0084BD"
+              stroke="#003566"
               strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"

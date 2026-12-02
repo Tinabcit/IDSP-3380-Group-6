@@ -20,7 +20,10 @@ import {
 /** Puts the dark or light look on the whole page by toggling the "dark" class on <html>. */
 function applyTheme(choice: ThemeChoice) {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  document.documentElement.classList.toggle("dark", resolveTheme(choice, prefersDark) === "dark");
+  document.documentElement.classList.toggle(
+    "dark",
+    resolveTheme(choice, prefersDark) === "dark",
+  );
 }
 
 /** The "Theme" button with its Default / Light / Dark menu. The choice is remembered in this browser. */
@@ -31,7 +34,9 @@ export function ThemeMenu() {
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setChoice(parseThemeChoice(window.localStorage.getItem(THEME_STORAGE_KEY)));
+      setChoice(
+        parseThemeChoice(window.localStorage.getItem(THEME_STORAGE_KEY)),
+      );
     } catch {
       // Storage can be blocked; the menu then simply starts on Default.
     }
@@ -52,8 +57,8 @@ export function ThemeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-          Theme
-        </DropdownMenuTrigger>
+        Theme
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup value={choice} onValueChange={pick}>
           <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>

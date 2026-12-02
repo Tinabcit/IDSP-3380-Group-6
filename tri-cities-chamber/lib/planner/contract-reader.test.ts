@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cleanText,
+  compTicketSummary,
   findAmounts,
   findDates,
   foundNothing,
@@ -90,12 +92,13 @@ describe('readContractText', () => {
 
   it('turns other obligations into tasks, with dates when given', () => {
     expect(result.tasks.map((t) => t.title)).toEqual([
+      'Send 8 comp tickets: Business Excellence Gala',
       'Get logo files from the partner',
       "Reserve the partner's table or booth",
       'Recognize the partner online and in newsletters',
     ]);
-    expect(result.tasks[0].dueDate).toBe('2026-03-31');
-    expect(result.tasks[1].dueDate).toBeNull();
+    expect(result.tasks[1].dueDate).toBe('2026-03-31');
+    expect(result.tasks[2].dueDate).toBeNull();
   });
 
   it('works out a payment written as a percentage of the total', () => {
@@ -193,12 +196,179 @@ describe('readContractText: pillar partnership proposal', () => {
     ]);
   });
 
+  it('lists how many comp tickets go to each event', () => {
+    expect(r.compTickets).toEqual([
+      { event: 'Business Excellence Awards gala', count: 2, vip: 0, unit: 'tickets', dueDate: '2027-04-01' },
+      { event: 'Economic Summit', count: 2, vip: 0, unit: 'tickets', dueDate: '2027-05-01' },
+      { event: 'Chamber Holiday Lunch', count: 2, vip: 0, unit: 'tickets', dueDate: '2026-12-01' },
+      { event: 'Holiday Luncheon', count: 4, vip: 4, unit: 'tickets', dueDate: null },
+      { event: 'Golf Classic', count: 8, vip: 0, unit: 'entries', dueDate: null },
+    ]);
+  });
+
+  it('says the partner and count in each comp ticket task', () => {
+    const task = r.tasks.find((t) => t.title.includes('Economic Summit'));
+    expect(task?.description).toMatch(/^Fraser Dairy Co\. gets 2 complimentary tickets for Economic Summit\./);
+  });
+
   it('still finds the other benefits as tasks, without mistaking "annual report" style lines', () => {
     const titles = r.tasks.map((t) => t.title);
     expect(titles).toContain('Announce the partnership in the media');
     expect(titles).toContain('Send the partner\'s email to members');
     expect(titles).toContain("Plan the partner's speaking spot");
     expect(titles).not.toContain('Send the partner a post-event report');
+  });
+});
+
+describe('cleanText', () => {
+  it('puts back "ti" and "tt" that Google Docs PDFs lose as blank characters', () => {
+    expect(cleanText('Tri-Ci\u0000es \u0000ckets newsle\u0000ers le\u0000ers mee\u0000ngs')).toBe(
+      'Tri-Cities tickets newsletters letters meetings'
+    );
+  });
+
+  it('spells out ligature characters like fi and fl', () => {
+    expect(cleanText('of\uFB01ce \uFB02yer')).toBe('office flyer');
+  });
+});
+
+/**
+ * An older pillar proposal laid out like the Chamber's 2024 ones (made-up
+ * partner, no contact details). It was exported from Google Docs, so every
+ * "ti" comes out as a blank character, and the ticket list has events that
+ * happen several times a year.
+ */
+const OLDER_PROPOSAL = [
+  'Tri-Ci\u0000es Chamber',
+  'Pillar Partnership Proposal',
+  'August 12, 2024',
+  'Coastal Bank Pillar Partner Benefits & Recogni\u0000on',
+  '2. IN-PERSON PROFILE',
+  'AND ACCESS',
+  '\u25CF Two complimentary \u0000ckets with preferred sea\u0000ng to',
+  'Chamber events:',
+  '\u25CB Sept: Mayors\u2019 BBQ, 200 people',
+  '\u25CB Oct: Small Business Showcase, 500+ people*',
+  '\u25CB April: Business Excellence Awards gala, 420 ppl.**',
+  '\u25CB Morning Schmooze, 4x/year, 50 people ea.**',
+  '\u25CB Women in Business events, 4x/year',
+  '*Business Showcase tradeshow is free for a\u0000endees.',
+  'TOTAL ANNUAL VALUE:',
+  'COASTAL BANK\u2019s INVESTMENT YEAR ONE:',
+  '$41,000',
+  '+GST',
+  '$20,000',
+  '+GST',
+  'This sponsorship opportunity is available for annual renewal with a preferred five-year commitment.',
+  'Total Program Valua\u0000on = $41,000 + GST for 2024. Investment = $20,000 + GST for year one.',
+  'This proposal is dated',
+  'August 12, 2024 and is valid for 60 days.',
+].join('\n');
+
+describe('readContractText: older proposal from Google Docs', () => {
+  const r = readContractText(OLDER_PROPOSAL, [], [], 'proposal.pdf', '2024-08-20');
+
+  it('reads the comp ticket list even though every "ti" was lost', () => {
+    expect(r.compTickets).toEqual([
+      { event: 'Mayors\u2019 BBQ', count: 2, vip: 0, unit: 'tickets', dueDate: '2024-09-01' },
+      { event: 'Small Business Showcase', count: 2, vip: 0, unit: 'tickets', dueDate: '2024-10-01' },
+      { event: 'Business Excellence Awards gala', count: 2, vip: 0, unit: 'tickets', dueDate: '2025-04-01' },
+      { event: 'Morning Schmooze', count: 2, vip: 0, unit: 'tickets', dueDate: null, timesPerYear: 4 },
+      { event: 'Women in Business events', count: 2, vip: 0, unit: 'tickets', dueDate: null, timesPerYear: 4 },
+    ]);
+  });
+
+  it('says the count each time for events that repeat, and counts them all in the total', () => {
+    expect(compTicketSummary(r.compTickets)).toBe(
+      'Comp tickets from the contract:\n' +
+        '- Mayors\u2019 BBQ: 2 tickets\n' +
+        '- Small Business Showcase: 2 tickets\n' +
+        '- Business Excellence Awards gala: 2 tickets\n' +
+        '- Morning Schmooze: 2 tickets each time (4 times a year)\n' +
+        '- Women in Business events: 2 tickets each time (4 times a year)\n' +
+        'Total: 22 tickets a year'
+    );
+    expect(r.tasks.map((t) => t.title)).toContain('Send 2 comp tickets each time (4 times a year): Morning Schmooze');
+  });
+
+  it('uses "Investment = $20,000", not the valuation that sits next to a heading', () => {
+    expect(r.totalAmount).toBe(20000);
+    expect(r.partnerName).toBe('Coastal Bank');
+    expect(r.signedDate).toBe('2024-08-12');
+  });
+});
+
+describe('comp tickets: different ways of writing them', () => {
+  /** The comp tickets found in a bit of text, as "event: count" strings. */
+  const found = (text: string, appEvents: ChamberEvent[] = []) =>
+    readContractText(text, [], appEvents, 'x.pdf', '2026-01-01').compTickets.map(
+      (t) => `${t.event}: ${t.count} ${t.unit}${t.vip ? ` (${t.vip} VIP)` : ''}`
+    );
+
+  it.each([
+    ['the count in the middle of a sentence', 'The Sponsor will receive four (4) complimentary tickets to the Spring Gala.', ['Spring Gala: 4 tickets']],
+    ['"comp tickets for"', 'Includes 6 comp tickets for the Golf Classic.', ['Golf Classic: 6 tickets']],
+    ['the event before the count', 'Spring Gala: 2 complimentary tickets', ['Spring Gala: 2 tickets']],
+    ['"a pair of tickets to each"', 'A pair of tickets to each Morning Schmooze.', ['Morning Schmooze: 2 tickets']],
+    ['a plain list with "(2 each)"', 'Complimentary tickets (2 each) to:\n- Spring Gala\n- Golf Classic', ['Spring Gala: 2 tickets', 'Golf Classic: 2 tickets']],
+    ['a table of eight', 'One table of eight at the Business Excellence Awards.', ['Business Excellence Awards: 8 tickets']],
+    ['a golf foursome', 'One complimentary golf foursome at the Golf Classic.', ['Golf Classic: 4 entries']],
+    ['admission for guests', 'The Chamber shall provide the Sponsor with complimentary admission for two (2) guests to the Annual General Meeting.', ['Annual General Meeting: 2 tickets']],
+    ['a sentence split over two lines', 'The Sponsor will receive four (4)\ncomplimentary tickets to the Spring Gala.', ['Spring Gala: 4 tickets']],
+    ['two events in one sentence', '2 complimentary tickets to the Spring Gala and 4 VIP tickets to the Golf Classic.', ['Spring Gala: 2 tickets', 'Golf Classic: 4 tickets (4 VIP)']],
+  ])('reads %s', (_name, text, expected) => {
+    expect(found(text)).toEqual(expected);
+  });
+
+  it('does not run into the price column of a table on the next line', () => {
+    expect(found('\u25CF 3 VIP Tickets to the launch party\n$00\nannually\n+GST')).toEqual(['launch party: 3 tickets (3 VIP)']);
+  });
+
+  it('does not count "a table of eight seats" twice', () => {
+    expect(found('One table of eight seats at the Spring Gala.')).toEqual(['Spring Gala: 8 tickets']);
+  });
+
+  it('ignores ticket words without a count', () => {
+    expect(found('Member pricing for additional event tickets (two are complimentary, as noted above). All other events are ticketed.')).toEqual([]);
+  });
+
+  it('uses the name and date of a matching event already in the app', () => {
+    const r = readContractText('2 complimentary tickets to the Business Excellence Gala.', [], events, 'x.pdf', '2026-01-01');
+    expect(r.compTickets).toEqual([{ event: 'Business Excellence Gala', count: 2, vip: 0, unit: 'tickets', dueDate: '2026-05-01' }]);
+  });
+
+  it('flags a contract that mentions complimentary tickets it could not count', () => {
+    expect(readContractText('The Sponsor receives complimentary tickets to all signature events.', [], []).ticketsNeedCheck).toBe(true);
+    expect(readContractText('2 complimentary tickets to the Spring Gala.', [], []).ticketsNeedCheck).toBe(false);
+    expect(readContractText('No tickets here, just logos.', [], []).ticketsNeedCheck).toBe(false);
+  });
+});
+
+describe('comp tickets', () => {
+  it('adds up tickets for the same event written twice', () => {
+    const r = readContractText(
+      '2 complimentary tickets to the Spring Gala.\n4 VIP tickets to the Spring Gala.\nInvestment = $5,000.',
+      [],
+      []
+    );
+    expect(r.compTickets).toEqual([{ event: 'Spring Gala', count: 6, vip: 4, unit: 'tickets', dueDate: null }]);
+  });
+
+  it('writes a plain summary with the count for every event and a total', () => {
+    expect(
+      compTicketSummary([
+        { event: 'Economic Summit', count: 2, vip: 0, unit: 'tickets', dueDate: '2027-05-01' },
+        { event: 'Holiday Luncheon', count: 4, vip: 4, unit: 'tickets', dueDate: null },
+        { event: 'Golf Classic', count: 8, vip: 0, unit: 'entries', dueDate: null },
+      ])
+    ).toBe(
+      'Comp tickets from the contract:\n' +
+        '- Economic Summit: 2 tickets\n' +
+        '- Holiday Luncheon: 4 tickets (4 VIP)\n' +
+        '- Golf Classic: 8 entries\n' +
+        'Total: 6 tickets and 8 entries'
+    );
+    expect(compTicketSummary([])).toBe('');
   });
 });
 
@@ -215,6 +385,8 @@ describe('toContractGuess', () => {
       { label: 'Deposit', dueDate: '2026-03-15', amount: 5000 },
       { label: 'Balance', dueDate: null, amount: 5000 },
     ],
+    compTickets: [],
+    ticketsNeedCheck: false,
     tasks: [{ title: 'Send logo files', description: 'High-res logo for signage', dueDate: '2026-04-01' }],
   };
   const guess = toContractGuess(read, sponsors, events, TODAY);

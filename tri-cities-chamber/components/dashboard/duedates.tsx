@@ -13,7 +13,7 @@ function taskLabel(count: number): string {
 function DayColumn({ day }: { day: TasksOnDay }) {
   const date = fromISODate(day.date);
   return (
-    <li className='flex min-w-20 flex-1 flex-col items-center gap-1 text-center'>
+    <li className='flex min-w-0 flex-col items-center gap-1 text-center'>
       <span className='text-xs text-muted-foreground'>
         {date.toLocaleDateString("en-US", { weekday: "short" })}
       </span>
@@ -35,13 +35,14 @@ export function DueDates({ days }: DueDatesProps) {
 
   return (
     <section className='flex w-full flex-col gap-6 rounded-lg border bg-card p-4 text-card-foreground'>
-      <header className='flex items-baseline justify-between gap-4'>
+      <header className='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
         <h2 className='text-sm font-semibold'>Due dates at a glance</h2>
         <p className='text-xs text-muted-foreground'>
           {monthLabel} &middot; Tasks per day
         </p>
       </header>
-      <ul className='flex w-full overflow-x-auto pb-1'>
+      {/* 5 days per row on phones (two rows), all in one row from sm up. No sideways scrolling. */}
+      <ul className='grid w-full grid-cols-5 gap-y-4 sm:grid-cols-10'>
         {days.map((day) => (
           <DayColumn
             key={day.date}

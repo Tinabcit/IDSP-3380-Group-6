@@ -70,7 +70,7 @@ export function Laptop({ progress }: { progress: MotionValue<number> }) {
         {/* Empty week, waiting for the cards */}
         <motion.div className="absolute inset-0" style={{ opacity: weekOpacity }}>
           <div
-            className="absolute rounded-md border border-dashed border-[#262B68]/30"
+            className="absolute rounded-md border border-dashed border-[#001D3D]/30"
             style={{
               left: weekHeader.x - s.x - 10,
               top: weekHeader.y - s.y - 10,

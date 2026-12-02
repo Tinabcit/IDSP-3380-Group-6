@@ -4,7 +4,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, FileUp, Loader2, Plus, Sparkles, Ticket, Trash2 } from "lucide-react";
 
 import { usePlannerData } from "@/components/app-shell/planner-provider";
 import { useToast } from "@/components/app-shell/toast-provider";
@@ -22,7 +22,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import ReviewTasksDialog from "@/components/review-tasks-dialog/review-tasks-dialog";
 import { buildDemoSummary, formatCurrency, simulateExtraction } from "@/lib/planner/contracts";
-import { foundNothing, readContractText, toContractGuess, type ContractGuess } from "@/lib/planner/contract-reader";
+import {
+  compTicketSummary,
+  compTicketTotal,
+  foundNothing,
+  readContractText,
+  ticketCountText,
+  toContractGuess,
+  type ContractGuess,
+  type ReaderTicket,
+} from "@/lib/planner/contract-reader";
 import { formatShortDate, shiftISODate } from "@/lib/planner/dates";
 import { suggestTasks, toTaskInput, type ProposedTask } from "@/lib/planner/proposed-tasks";
 import type { PaymentInstalment } from "@/lib/planner/types";
@@ -66,6 +75,10 @@ export function ContractForm() {
   // How the fields were filled from the file: read from its text, or guessed from its name.
   const [autoFilled, setAutoFilled] = useState<"read" | "guessed" | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
+  // Comp tickets found in the file: how many go to each event.
+  const [compTickets, setCompTickets] = useState<ReaderTicket[]>([]);
+  // The file mentions complimentary tickets that the reader could not count.
+  const [ticketsNeedCheck, setTicketsNeedCheck] = useState(false);
   const [proposed, setProposed] = useState<ProposedTask[]>([]);
   const [kept, setKept] = useState<ProposedTask[]>([]);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -104,6 +117,11 @@ export function ContractForm() {
     if (guess.expirationDate) setExpirationDate(guess.expirationDate);
     if (guess.renewalDate) setRenewalDate(guess.renewalDate);
     setPayments(guess.payments.map((p) => ({ ...p, id: rowId("pay"), paid: false })));
+    // Keep the comp ticket counts with the contract, even if some ticket tasks are dismissed.
+    setCompTickets(guess.compTickets);
+    setTicketsNeedCheck(guess.ticketsNeedCheck);
+    const summary = compTicketSummary(guess.compTickets);
+    if (summary) setNotes((current) => (current.trim() ? `${current.trim()}\n\n${summary}` : summary));
     setProposed(guess.tasks);
     setKept([]);
     if (guess.tasks.length > 0) setReviewOpen(true);
@@ -111,6 +129,8 @@ export function ContractForm() {
 
   /** The old stand-in: fills the form with best guesses from the file name only. */
   function applyFileNameGuess(fileName: string) {
+    setCompTickets([]);
+    setTicketsNeedCheck(false);
     const guess = simulateExtraction(fileName, data.sponsors, data.events, {
       today,
       deposit: shiftISODate(today, 14),
@@ -324,6 +344,43 @@ export function ContractForm() {
                 : "Demo: these fields were guessed from the file name. Check every one before saving."}
             </span>
           </p>
+        )}
+        {ticketsNeedCheck && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-overdue/40 bg-overdue/10 px-3 py-2 text-sm text-overdue"
+          >
+            <Ticket className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>
+              This contract mentions complimentary tickets, but we could not tell how many go to
+              each event. Check the contract and add the comp ticket tasks by hand.
+            </span>
+          </p>
+        )}
+        {compTickets.length > 0 && (
+          <section className="rounded-md border bg-card px-3 py-3 text-sm" aria-labelledby="comp-tickets-title">
+            <h2 id="comp-tickets-title" className="flex items-center gap-2 font-semibold">
+              <Ticket className="h-4 w-4 text-primary" aria-hidden />
+              Comp tickets in this contract
+            </h2>
+            <ul className="mt-2 divide-y">
+              {compTickets.map((t) => (
+                <li key={`${t.unit}-${t.event}-${t.timesPerYear ?? 1}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <span>{t.event}</span>
+                  <span className="shrink-0 text-right font-semibold tabular-nums">
+                    {ticketCountText(t)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 flex justify-between gap-3 border-t pt-2 font-semibold">
+              <span>Total</span>
+              <span className="tabular-nums">{compTicketTotal(compTickets)}</span>
+            </p>
+            <p className="mt-2 text-muted-foreground">
+              Each one is also a task in Review tasks, and this list is added to the notes below.
+            </p>
+          </section>
         )}
         {proposed.length > 0 && (
           <div className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2 text-sm">
