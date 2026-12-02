@@ -36,6 +36,8 @@
     --landing-hero-foreground: 0 0% 0%;
     --landing-login: 200 100% 37%;
     --landing-cta: 237 47% 28%;
+    --landing-login-foreground: 0 0% 100%;
+    --landing-cta-foreground: 0 0% 100%;
   }
 
   /* color-scheme makes the browser's own icons (date / time pickers, the
@@ -86,6 +88,8 @@
   --color-landing-hero-foreground: hsl(var(--landing-hero-foreground));
   --color-landing-login: hsl(var(--landing-login));
   --color-landing-cta: hsl(var(--landing-cta));
+  --color-landing-login-foreground: hsl(var(--landing-login-foreground));
+  --color-landing-cta-foreground: hsl(var(--landing-cta-foreground));
 
   --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
 

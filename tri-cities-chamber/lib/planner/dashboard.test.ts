@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTasksPerDay, getUploadedDocuments, getUpcomingTasks } from '@/lib/planner/dashboard';
+import { getTasksPerDay, getUploadedDocuments, getUpcomingTasks, taskCountLabel } from '@/lib/planner/dashboard';
 import type { Contract, Task } from '@/lib/planner/types';
 
 /** Builds a task with sensible defaults so each test only sets what it cares about. */
@@ -115,5 +115,19 @@ describe('getUpcomingTasks', () => {
   it('filters by sponsor', () => {
     const ids = getUpcomingTasks(tasks, '2025-03-10', 'all', 's2').map((t) => t.id);
     expect(ids).toEqual(['soon']);
+  });
+});
+
+describe('taskCountLabel', () => {
+  it('gives no label when nothing is due, so the day shows its empty text', () => {
+    expect(taskCountLabel(0)).toBeUndefined();
+  });
+
+  it('uses the singular for one task', () => {
+    expect(taskCountLabel(1)).toBe('1 task');
+  });
+
+  it('uses the plural for more than one task', () => {
+    expect(taskCountLabel(3)).toBe('3 tasks');
   });
 });

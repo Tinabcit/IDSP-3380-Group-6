@@ -48,12 +48,12 @@ function TermLine({
       <button
         type="button"
         onClick={onPick}
-        className="relative flex h-full w-full items-center rounded-[3px] px-2 text-left text-[15px] font-medium text-[#1D3A5E] focus-visible:outline-2 focus-visible:outline-[#0084BD]"
+        className="relative flex h-full w-full items-center rounded-[3px] px-2 text-left text-[15px] font-medium text-[#001D3D] focus-visible:outline-2 focus-visible:outline-[#FFC300]"
         aria-describedby={active ? `term-tip-${term.id}` : undefined}
       >
         <motion.span
           aria-hidden="true"
-          className="absolute inset-0 origin-left rounded-[3px] bg-[#0084BD]/25"
+          className="absolute inset-0 origin-left rounded-[3px] bg-[#FFC300]/40"
           style={{ scaleX: sweep }}
         />
         <span className="relative">{term.text}</span>
@@ -67,7 +67,7 @@ function TermLine({
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            className="absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-[#262B68] px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
+            className="absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-[#001D3D] px-2.5 py-1.5 text-xs font-medium text-[#FFFFE8] shadow-lg"
           >
             {landsLabel(term)}
           </motion.span>
@@ -113,7 +113,7 @@ export function ContractSheet({
   return (
     <motion.article
       aria-label="Sample sponsorship contract"
-      className="absolute rounded-[3px] bg-white px-7 py-6 text-[#1D3A5E] shadow-[0_18px_34px_rgba(0,0,0,.22)] ring-1 ring-black/5"
+      className="absolute rounded-[3px] bg-white px-7 py-6 text-[#001D3D] shadow-[0_18px_34px_rgba(0,0,0,.22)] ring-1 ring-black/5"
       style={{
         left: contract.x,
         top: contract.y,
@@ -127,7 +127,7 @@ export function ContractSheet({
         scale,
       }}
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0084BD]">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#003566]">
         Signed
       </p>
       <h3 className="mt-1 text-lg font-bold leading-tight">{contract.title}</h3>

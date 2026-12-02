@@ -279,3 +279,25 @@ Context: The client's real agreements are pillar partnership proposals (a benefi
 Decision: readContractText now also reads this layout. Comp tickets become tasks (findCompTickets): a header like "Two complimentary tickets ... following events:" followed by "Month: Event" lines gives one "Send 2 comp tickets: <event>" task per line, due on the 1st of that month (the first one on or after the effective date); one-line benefits such as "4 VIP Tickets" or "8 entries to Golf Classic" give a task named after the event or the numbered section they sit in. The amount is the one after "Investment" / "fee" / "price" (not the valuation). With no payment schedule, one "Annual payment" (or "Full payment") of the amount is due on the effective date. "Annual renewal" plus an effective date sets the renewal date one year later. The partner is also read from "<Name> Pillar Partner Benefits", and the title gets the partner's name in front. More benefit rules were added (media announcement, member email, banner ad, newsletter ad, member directory); "annual report" no longer counts as a post-event report. Tests use a paraphrased proposal with a made-up partner and no contact details.
 
 Consequences: Comp tickets show up as ordinary tasks in Review tasks, so staff choose which to keep. There is still no separate comp-ticket count on a contract or event; that linking stays on the backlog.
+
+## 2026-11-30 — Comp ticket counts per event are shown and saved when a contract is read
+
+Context: Comp tickets are the client's most important detail. Counts were only inside task titles, so they were easy to miss and lost if a task was dismissed.
+
+Decision: The reader returns compTickets, one row per event with its count, how many are VIP, and tickets vs entries; the same event written twice is added up. After reading, the New contract form shows a "Comp tickets in this contract" box listing each event's count and the total, and adds the same list (with the total) to the contract's notes, where it is saved with the contract and can be edited. Each comp ticket task's description says who gets how many for which event.
+
+Alternatives considered: A comp-ticket field on contracts and events (still on the backlog; notes keep it without a data change).
+
+## 2026-11-30 — Contract reader fixes Google Docs PDFs and repeating comp-ticket events
+
+Context: An RBC proposal exported from Google Docs showed no comp tickets. Its PDF loses every "ti" / "tt" letter pair (pdf.js returns a blank character), so "tickets" could not be matched. Its ticket list also opens with "to Chamber events:" (no "following"), includes events with no month that repeat ("Morning Schmooze, 4x/year"), and a table puts "INVESTMENT YEAR ONE:" just before the valuation.
+
+Decision: readContractText first runs cleanText: blank characters become "tt" before "er", "end", "ach" or "le" and "ti" otherwise, and ligature characters (fi, fl) are spelled out. A ticket list now starts after any line ending in ":" and takes sub-bullet items with or without a month; the event name is the part before the first comma. "Nx/year" is kept as timesPerYear, shown as "2 tickets each time (4 times a year)", and counted that many times in the yearly total. The amount after "Investment =" (or fee / price / cost followed by =, :, is or of) is trusted before looser matches. Tests use a reworded proposal with a made-up partner and no contact details.
+
+## 2026-11-30 — Comp tickets are read wherever a contract mentions them
+
+Context: The comp-ticket reader only understood the Chamber's own proposal layout and lines that start with the number. The team needs any contract that gives complimentary tickets to produce how many go to which event.
+
+Decision: findCompTickets now reads (1) lists, opened by a ticket line with a count or "(2 each)" and ending in ":", with month items, plain "-" items or "Nx/year" items; and (2) sentences anywhere, with the count before the ticket words ("four (4) complimentary tickets", "6 comp tickets", "a pair of tickets", "2 VIP passes"), plus "admission for two (2) guests", "a table of eight" (8 seats) and "a golf foursome" (4 entries). The event is the words after to / for / at (skipping people such as "for the Sponsor"), a name before a colon, the numbered section, or the contract's own event. Lines are joined only when the next line starts with a lowercase letter, so table price columns are not read as part of an event name. Tickets whose event matches an event already in the app use that event's name and date. If the contract mentions complimentary tickets but none can be counted, the New contract form warns staff to check by hand (ticketsNeedCheck).
+
+Consequences: Pattern rules still cannot understand every wording; the warning covers the rest.

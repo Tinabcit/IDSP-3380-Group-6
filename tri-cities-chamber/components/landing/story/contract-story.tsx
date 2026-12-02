@@ -157,7 +157,7 @@ export function ContractStory({ cta }: { cta: ReactNode }) {
       >
         <motion.h1
           style={{ opacity: headlineOpacity, y: headlineY }}
-          className="pointer-events-none absolute inset-x-0 top-[8%] z-[5] px-4 text-center text-[clamp(2.4rem,6vw,5.5rem)] font-bold leading-[0.95] tracking-tight text-[#262B68] dark:text-white"
+          className="pointer-events-none absolute inset-x-0 top-[8%] z-[5] px-4 text-center text-[clamp(2.4rem,6vw,5.5rem)] font-bold leading-[0.95] tracking-tight text-[#001D3D] dark:text-[#FFFFE8]"
         >
           {headline[0]}
           <br />
@@ -209,7 +209,7 @@ export function ContractStory({ cta }: { cta: ReactNode }) {
               aria-label="Highlighter. Drag down, or use the arrow keys, to highlight the contract"
               onPan={dragPen}
               onKeyDown={penKey}
-              className="absolute cursor-grab touch-none rounded-full focus-visible:outline-2 focus-visible:outline-[#0084BD] active:cursor-grabbing"
+              className="absolute cursor-grab touch-none rounded-full focus-visible:outline-2 focus-visible:outline-[#FFC300] active:cursor-grabbing"
               style={{
                 left: highlighter.x,
                 top: 0,
@@ -222,8 +222,8 @@ export function ContractStory({ cta }: { cta: ReactNode }) {
                 pointerEvents: penPointer,
               }}
             >
-              <span className="absolute inset-x-0 top-0 h-[78%] rounded-t-full rounded-b-md bg-[#0084BD] shadow-[6px_10px_14px_rgba(0,0,0,.25)]" />
-              <span className="absolute bottom-0 left-1/2 h-[24%] w-3 -translate-x-1/2 rounded-b-sm bg-[#005F88]" />
+              <span className="absolute inset-x-0 top-0 h-[78%] rounded-t-full rounded-b-md bg-[#FFC300] shadow-[6px_10px_14px_rgba(0,0,0,.25)]" />
+              <span className="absolute bottom-0 left-1/2 h-[24%] w-3 -translate-x-1/2 rounded-b-sm bg-[#CC9C00]" />
             </motion.button>
           </motion.div>
         </div>

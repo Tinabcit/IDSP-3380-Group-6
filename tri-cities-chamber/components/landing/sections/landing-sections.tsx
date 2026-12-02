@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { MotionConfig, motion } from "framer-motion";
 
+import { DueDates, type DueDay } from "@/components/dashboard/duedates";
+
 import "./landing-sections.css";
 
 /*
@@ -15,19 +17,19 @@ import "./landing-sections.css";
 const PROBLEMS = [
   {
     id: "slow",
-    title: "Takes too long",
+    title: "Too Much Time Wasted in Reading and Sorting",
     body: "Reading every contract and copying dates into a spreadsheet eats the whole afternoon.",
     image: <ClockImage />,
   },
   {
     id: "tracking",
-    title: "Too much to track",
+    title: "Too much documents to track",
     body: "Deposits, balances, renewals. Every partner has their own dates, and they all pile up.",
     image: <PileImage />,
   },
   {
     id: "forgetting",
-    title: "Disorganized, and things get forgotten",
+    title: "Documents and Files can easilly be forgotten, missed or lost",
     body: "Sticky notes and inbox searches. Sooner or later a payment slips past.",
     image: <StickyImage />,
   },
@@ -44,16 +46,30 @@ const STEPS = [
   {
     id: "tasks",
     solves: "Too much to track",
-    title: "Payments become tasks",
+    title: "Contract Details become tasks",
     body: "Every unpaid payment turns into a task on the calendar, automatically.",
   },
   {
     id: "stay",
     solves: "Things get forgotten",
     title: "Nothing slips past",
-    body: "Tick a payment on the contract and its task ticks too. Renewal dates show up as reminders, and every change is logged.",
+    body: "Tick a deliverable on the contract and its task ticks too. Renewal dates show up as reminders, and every change is logged.",
   },
 ] as const;
+
+/**
+ * Sample week for the "due this week" section. Edit freely: one entry per day,
+ * leave `label` out on a day with nothing due. Dates are ISO ("YYYY-MM-DD").
+ */
+const DUE_THIS_WEEK: DueDay[] = [
+  { date: "2026-12-07", label: "Deposit due" },
+  { date: "2026-12-08" },
+  { date: "2026-12-09", label: "Send logo files" },
+  { date: "2026-12-10" },
+  { date: "2026-12-11", label: "Balance due" },
+  { date: "2026-12-12" },
+  { date: "2026-12-13", label: "Renewal reminder" },
+];
 
 const FAQS = [
   {
@@ -133,17 +149,20 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
               </motion.li>
             ))}
           </ul>
-
-          <Reveal className="lp-problem__solution">
-            <p className="lp-section__kicker lp-section__kicker--accent">
-              The solution
-            </p>
-            <p className="lp-problem__solution-text">
-              Tu-Do reads the contract and turns it into tasks, so the dates
-              live in one calendar instead of in your head.
-            </p>
-          </Reveal>
         </div>
+      </section>
+
+      {/* Solution */}
+      <section className="lp-solution" aria-labelledby="lp-solution-title">
+        <Reveal className="lp-section__inner lp-solution__inner">
+          <h2 id="lp-solution-title" className="lp-solution__title">
+            The solution
+          </h2>
+          <p className="lp-solution__text">
+            Tu-Do reads the contract and turns it into tasks, so the dates live
+            in one calendar instead of in your head.
+          </p>
+        </Reveal>
       </section>
 
       {/* Introduction: demo video */}
@@ -195,6 +214,24 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
         </div>
       </section>
 
+      {/* Due this week: the dashboard's due dates strip with sample data */}
+      <section className="lp-week" aria-labelledby="lp-week-title">
+        <div className="lp-section__inner">
+          <p className="lp-section__kicker">Got something due this week?</p>
+          <h2 id="lp-week-title" className="lp-section__title">
+            Everything that&apos;s due this week is on one page.
+          </h2>
+          <Reveal className="lp-week__strip">
+            <DueDates
+              days={DUE_THIS_WEEK}
+              title="This week"
+              caption="What's due each day"
+              columnsClassName="grid-cols-4 sm:grid-cols-7"
+            />
+          </Reveal>
+        </div>
+      </section>
+
       {/* Testimonial */}
       <section className="lp-testimonial" aria-label="What our client says">
         <div className="lp-section__inner">
@@ -202,8 +239,11 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
             <figure className="lp-testimonial__card">
               <blockquote className="lp-testimonial__quote">
                 <p>
-                  “[PLACEHOLDER] Nicole’s quote about how Tu-Do helps her, in
-                  her own words.”
+                  &ldquo;As a non-profit hosting over 50 events a year, we rely
+                  heavily on our sponsors to help us bring best-in-class
+                  programming to our community. Tracking and fulfilling all of
+                  those commitments used to feel nearly impossible, but Tu-Do
+                  has been a game-changer.&rdquo;
                 </p>
               </blockquote>
               <figcaption className="lp-testimonial__author">
@@ -212,7 +252,9 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
                 </span>
                 <span>
                   <span className="lp-testimonial__name">Nicole</span>
-                  <span className="lp-testimonial__role">[PLACEHOLDER] Role</span>
+                  <span className="lp-testimonial__role">
+                    Membership Mamager{" "}
+                  </span>
                 </span>
               </figcaption>
             </figure>
@@ -224,7 +266,7 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
       <section className="lp-closing" aria-labelledby="lp-closing-title">
         <div className="lp-section__inner lp-closing__inner">
           <h2 id="lp-closing-title" className="lp-closing__title">
-            Ready to stop chasing dates?
+            Start using Tu-Do today and never miss a task again
           </h2>
           <div className="lp-closing__action">{cta}</div>
         </div>
@@ -255,9 +297,27 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
 function ClockImage() {
   return (
     <svg viewBox="0 0 120 80" className="lp-popup__svg">
-      <circle cx="60" cy="40" r="28" fill="#fff" stroke="#262B68" strokeWidth="4" />
-      <path d="M60 22v18l12 8" fill="none" stroke="#0084BD" strokeWidth="4" strokeLinecap="round" />
-      <path d="M22 18l-8-6M98 18l8-6" stroke="#262B68" strokeWidth="4" strokeLinecap="round" />
+      <circle
+        cx="60"
+        cy="40"
+        r="28"
+        fill="#fff"
+        stroke="#001D3D"
+        strokeWidth="4"
+      />
+      <path
+        d="M60 22v18l12 8"
+        fill="none"
+        stroke="#FFC300"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M22 18l-8-6M98 18l8-6"
+        stroke="#001D3D"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -265,12 +325,55 @@ function ClockImage() {
 function PileImage() {
   return (
     <svg viewBox="0 0 120 80" className="lp-popup__svg">
-      <rect x="26" y="20" width="48" height="56" rx="3" fill="#E8EDF5" stroke="#262B68" strokeWidth="3" transform="rotate(-10 50 48)" />
-      <rect x="40" y="14" width="48" height="56" rx="3" fill="#fff" stroke="#262B68" strokeWidth="3" transform="rotate(6 64 42)" />
-      <rect x="34" y="8" width="48" height="56" rx="3" fill="#fff" stroke="#262B68" strokeWidth="3" />
-      <path d="M42 22h32M42 32h32M42 42h20" stroke="#0084BD" strokeWidth="3" strokeLinecap="round" />
+      <rect
+        x="26"
+        y="20"
+        width="48"
+        height="56"
+        rx="3"
+        fill="#E8EDF5"
+        stroke="#001D3D"
+        strokeWidth="3"
+        transform="rotate(-10 50 48)"
+      />
+      <rect
+        x="40"
+        y="14"
+        width="48"
+        height="56"
+        rx="3"
+        fill="#fff"
+        stroke="#001D3D"
+        strokeWidth="3"
+        transform="rotate(6 64 42)"
+      />
+      <rect
+        x="34"
+        y="8"
+        width="48"
+        height="56"
+        rx="3"
+        fill="#fff"
+        stroke="#001D3D"
+        strokeWidth="3"
+      />
+      <path
+        d="M42 22h32M42 32h32M42 42h20"
+        stroke="#FFC300"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
       <circle cx="92" cy="16" r="10" fill="#DC2626" />
-      <text x="92" y="20.5" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">9</text>
+      <text
+        x="92"
+        y="20.5"
+        textAnchor="middle"
+        fontSize="12"
+        fontWeight="700"
+        fill="#fff"
+      >
+        9
+      </text>
     </svg>
   );
 }
@@ -278,10 +381,44 @@ function PileImage() {
 function StickyImage() {
   return (
     <svg viewBox="0 0 120 80" className="lp-popup__svg">
-      <rect x="20" y="14" width="40" height="40" fill="#FDE68A" transform="rotate(-8 40 34)" />
-      <rect x="56" y="22" width="40" height="40" fill="#FDE68A" transform="rotate(10 76 42)" />
-      <text x="38" y="40" textAnchor="middle" fontSize="16" fontWeight="700" fill="#262B68" transform="rotate(-8 40 34)">??</text>
-      <text x="76" y="48" textAnchor="middle" fontSize="11" fontWeight="700" fill="#DC2626" transform="rotate(10 76 42)">due?</text>
+      <rect
+        x="20"
+        y="14"
+        width="40"
+        height="40"
+        fill="#FDE68A"
+        transform="rotate(-8 40 34)"
+      />
+      <rect
+        x="56"
+        y="22"
+        width="40"
+        height="40"
+        fill="#FDE68A"
+        transform="rotate(10 76 42)"
+      />
+      <text
+        x="38"
+        y="40"
+        textAnchor="middle"
+        fontSize="16"
+        fontWeight="700"
+        fill="#001D3D"
+        transform="rotate(-8 40 34)"
+      >
+        ??
+      </text>
+      <text
+        x="76"
+        y="48"
+        textAnchor="middle"
+        fontSize="11"
+        fontWeight="700"
+        fill="#DC2626"
+        transform="rotate(10 76 42)"
+      >
+        To Do?
+      </text>
     </svg>
   );
 }

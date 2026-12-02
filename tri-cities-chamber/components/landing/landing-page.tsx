@@ -8,6 +8,7 @@ import { ArrowRight } from "lucide-react";
 import { auth, signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { ThemeMenu } from "./theme-menu";
+import { HideOnScrollHeader } from "./hide-on-scroll-header";
 import { ContractStory } from "./story/contract-story";
 import { LandingSections } from "./sections/landing-sections";
 
@@ -47,7 +48,7 @@ async function AuthButtons() {
           <Button
             type="submit"
             size="sm"
-            className="bg-landing-login text-white hover:bg-landing-login/90"
+            className="bg-landing-login text-[hsl(var(--landing-login-foreground))] hover:bg-landing-login/90"
           >
             Sign out
           </Button>
@@ -71,7 +72,7 @@ async function AuthButtons() {
         render={<Link href="/login" />}
         nativeButton={false}
         size="sm"
-        className="bg-landing-login text-white hover:bg-landing-login/90"
+        className="bg-landing-login text-[hsl(var(--landing-login-foreground))] hover:bg-landing-login/90"
       >
         Login
       </Button>
@@ -95,7 +96,7 @@ async function StartNowButton() {
       render={<Link href={destination} />}
       nativeButton={false}
       size="lg"
-      className="gap-2 bg-landing-cta px-6 text-base text-white hover:bg-landing-cta/90"
+      className="gap-2 bg-landing-cta px-6 text-base text-[hsl(var(--landing-cta-foreground))] hover:bg-landing-cta/90"
     >
       Start now
 
@@ -117,7 +118,7 @@ function StartNow() {
         <Button
           disabled
           size="lg"
-          className="gap-2 bg-landing-cta px-6 text-base text-white"
+          className="gap-2 bg-landing-cta px-6 text-base text-[hsl(var(--landing-cta-foreground))]"
         >
           Start now
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -134,9 +135,9 @@ function StartNow() {
  */
 export function LandingPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-8">
+    <div className="lp-theme flex min-h-dvh flex-col bg-background text-foreground">
+      {/* Header: sticks to the top, hides on scroll down, returns on scroll up */}
+      <HideOnScrollHeader className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-8">
         {/* Logo */}
         <Link
           href="/"
@@ -156,7 +157,7 @@ export function LandingPage() {
 
           <ThemeMenu />
         </div>
-      </header>
+      </HideOnScrollHeader>
 
       <main className="flex-1">
         {/* Hero: scroll-driven contract story (components/landing/story) */}

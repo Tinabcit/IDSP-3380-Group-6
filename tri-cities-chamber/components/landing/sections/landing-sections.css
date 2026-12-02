@@ -3,8 +3,69 @@
  * BEM: block__element--modifier. Every block starts with "lp-" (landing page)
  * so it cannot clash with anything else in the app.
  * Colours come from the theme variables in app/globals.css, so dark mode works.
- * Brand: navy #262B68, cyan #0084BD. No peach.
+ * Palette (landing page only): black #000814, dark blue #001d3d,
+ * blue #003566, yellow #ffc300, cream #ffffe8.
  */
+
+/* ---------- Landing palette ----------
+ * .lp-theme sits on the landing page wrapper and overrides the app theme
+ * variables for everything inside it, so the rest of the app is untouched.
+ */
+
+.lp-theme {
+  --lp-black: #000814;
+  --lp-navy: #001d3d;
+  --lp-blue: #003566;
+  --lp-yellow: #ffc300;
+  --lp-yellow-dark: #e6b000;
+  --lp-cream: #ffffe8;
+
+  --background: 0 0% 100%; /* white */
+  --foreground: 216 100% 4%; /* black */
+  --card: 0 0% 100%;
+  --card-foreground: 216 100% 4%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 216 100% 4%;
+  --primary: 212 100% 12%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 209 40% 93%;
+  --secondary-foreground: 212 100% 12%;
+  --muted: 209 40% 96%; /* pale blue band, not yellow */
+  --muted-foreground: 209 35% 30%;
+  --accent: 209 40% 93%;
+  --accent-foreground: 212 100% 12%;
+  --border: 209 30% 85%;
+  --input: 209 30% 78%;
+  --ring: 209 100% 20%;
+
+  --landing-login: 209 100% 20%; /* blue #003566 */
+  --landing-login-foreground: 0 0% 100%;
+  --landing-cta: 46 100% 50%; /* yellow #ffc300 */
+  --landing-cta-foreground: 216 100% 4%;
+}
+
+.dark .lp-theme {
+  --background: 216 100% 4%; /* black */
+  --foreground: 60 100% 95%; /* cream */
+  --card: 212 100% 12%; /* dark blue */
+  --card-foreground: 60 100% 95%;
+  --popover: 212 100% 12%;
+  --popover-foreground: 60 100% 95%;
+  --primary: 46 100% 50%;
+  --primary-foreground: 216 100% 4%;
+  --secondary: 209 100% 20%;
+  --secondary-foreground: 60 100% 95%;
+  --muted: 212 100% 9%;
+  --muted-foreground: 60 25% 75%;
+  --accent: 209 100% 20%;
+  --accent-foreground: 60 100% 95%;
+  --border: 209 100% 20%; /* blue */
+  --input: 209 100% 25%;
+  --ring: 46 100% 50%;
+
+  --landing-login: 46 100% 50%; /* yellow reads on black */
+  --landing-login-foreground: 216 100% 4%;
+}
 
 /* ---------- Shared section layout ---------- */
 
@@ -57,7 +118,7 @@
   border-radius: 14px;
   background: hsl(var(--card));
   color: hsl(var(--card-foreground));
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 18px 40px rgba(0, 8, 20, 0.12);
   overflow: hidden;
 }
 
@@ -119,20 +180,32 @@
   color: hsl(var(--muted-foreground));
 }
 
-.lp-problem__solution {
-  margin-top: 64px;
-  padding: 28px 32px;
-  border-left: 4px solid hsl(var(--landing-login));
-  border-radius: 12px;
-  background: hsl(var(--card));
+/* ---------- Solution ---------- */
+
+.lp-solution {
+  background: hsl(var(--background));
+  border-top: 1px solid hsl(var(--border));
 }
 
-.lp-problem__solution-text {
-  margin: 0;
+.lp-solution__inner {
+  text-align: center;
+}
+
+.lp-solution__title {
+  margin: 0 0 20px;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: hsl(var(--landing-login));
+}
+
+.lp-solution__text {
+  margin: 0 auto;
   max-width: 44ch;
-  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.45;
   color: hsl(var(--foreground));
 }
 
@@ -151,16 +224,16 @@
   gap: 16px;
   aspect-ratio: 16 / 9;
   border-radius: 20px;
-  background: #262b68;
-  color: #fff;
-  box-shadow: 0 30px 60px rgba(15, 23, 42, 0.2);
+  background: var(--lp-navy);
+  color: var(--lp-cream);
+  box-shadow: 0 30px 60px rgba(0, 8, 20, 0.25);
 }
 
 .lp-demo__play {
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  background: #0084bd;
+  background: var(--lp-yellow);
   position: relative;
 }
 
@@ -173,12 +246,23 @@
   translate: -50% -50%;
   border-style: solid;
   border-width: 14px 0 14px 22px;
-  border-color: transparent transparent transparent #fff;
+  border-color: transparent transparent transparent var(--lp-black);
 }
 
 .lp-demo__label {
   font-size: 0.95rem;
   opacity: 0.8;
+}
+
+/* ---------- Due this week ---------- */
+
+.lp-week {
+  background: hsl(var(--background));
+  border-top: 1px solid hsl(var(--border));
+}
+
+.lp-week__strip {
+  margin-top: 48px;
 }
 
 /* ---------- USP: demo steps ---------- */
@@ -212,8 +296,8 @@
   aspect-ratio: 16 / 10;
   padding: 12px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #262b68, #1d3a5e);
-  color: #fff;
+  background: linear-gradient(135deg, var(--lp-navy), var(--lp-blue));
+  color: var(--lp-cream);
 }
 
 .lp-step__number {
@@ -225,7 +309,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #0084bd;
+  background: var(--lp-yellow);
+  color: var(--lp-black);
   font-weight: 700;
 }
 
@@ -294,8 +379,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #0084bd;
-  color: #fff;
+  background: var(--lp-yellow);
+  color: var(--lp-black);
   font-weight: 700;
 }
 
@@ -314,8 +399,8 @@
 /* ---------- Closing CTA ---------- */
 
 .lp-closing {
-  background: #262b68;
-  color: #fff;
+  background: var(--lp-navy);
+  color: var(--lp-cream);
 }
 
 .lp-closing__inner {
@@ -333,13 +418,9 @@
   line-height: 1.1;
 }
 
-/* The Start now button is navy, so give it the cyan on the navy band */
-.lp-closing__action a {
-  background: #0084bd;
-}
-
+/* The yellow Start now button already stands out on the navy band */
 .lp-closing__action a:hover {
-  background: #0073a6;
+  background: var(--lp-yellow-dark);
 }
 
 /* ---------- FAQs ---------- */
@@ -387,7 +468,7 @@
 }
 
 .lp-faq__question:focus-visible {
-  outline: 2px solid #0084bd;
+  outline: 2px solid var(--lp-yellow);
   outline-offset: 2px;
 }
 

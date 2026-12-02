@@ -34,10 +34,11 @@ export interface TaskTableSort {
 }
 
 /**
- * Column widths of the "plain" layout: date, task, event, sponsor. Exported so a header above the
- * table (like the dashboard's filters) can use the same grid and line up with the columns.
+ * Column widths of the "plain" layout from lg up: date, task, event, sponsor. Exported so a header
+ * above the list (like the dashboard's filters) can use the same grid and line up with the columns.
+ * Below lg the rows stack instead, so the page never scrolls sideways.
  */
-export const PLAIN_TASK_COLUMNS = "grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
+export const PLAIN_TASK_COLUMNS = "lg:grid-cols-[160px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
 
 interface TaskTableProps {
   /** "table" is the full table (home page). "plain" is simple rows with no header (dashboard). */
@@ -77,14 +78,31 @@ export function TaskTable({
 }: TaskTableProps) {
   if (variant === "plain") {
     return (
-      <ul className="min-w-[640px]">
+      <ul>
         {tasks.length === 0 && (
           <li className="border-t px-1 py-8 text-center text-sm text-muted-foreground">{emptyMessage}</li>
         )}
         {tasks.map((t) => (
-          <li key={t.id} className={cn("grid items-center gap-4 border-t px-1 py-3 text-sm", PLAIN_TASK_COLUMNS)}>
-            <span>{formatOrdinalDate(t.dueDate)}</span>
-            <span className={cn("truncate", t.completed && "text-muted-foreground line-through")}>{t.title}</span>
+          // Phones and tablets: task name on top, date under it, then event and sponsor side by side.
+          // lg and up: one line with four columns.
+          <li
+            key={t.id}
+            className={cn(
+              "grid grid-cols-2 items-center gap-x-4 gap-y-1 border-t px-1 py-3 text-sm lg:gap-4",
+              PLAIN_TASK_COLUMNS,
+            )}
+          >
+            <span className="col-span-2 text-xs text-muted-foreground lg:col-span-1 lg:text-sm lg:text-foreground">
+              {formatOrdinalDate(t.dueDate)}
+            </span>
+            <span
+              className={cn(
+                "order-first col-span-2 min-w-0 font-medium lg:order-none lg:col-span-1 lg:truncate lg:font-normal",
+                t.completed && "text-muted-foreground line-through",
+              )}
+            >
+              {t.title}
+            </span>
             <NameCell name={t.eventId ? eventsById.get(t.eventId)?.name : undefined} />
             <NameCell name={t.sponsorId ? sponsorsById.get(t.sponsorId)?.name : undefined} />
           </li>

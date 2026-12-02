@@ -37,8 +37,8 @@ export function ThemeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-          Theme
-        </DropdownMenuTrigger>
+        Theme
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup value={choice} onValueChange={pick}>
           <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
