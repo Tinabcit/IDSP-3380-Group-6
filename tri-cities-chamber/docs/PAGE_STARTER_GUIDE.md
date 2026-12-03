@@ -2,20 +2,20 @@
 
 For working on the Landing and Dashboard pages without knowing TypeScript.
 
-The files are TypeScript (`.tsx`) so they fit with the rest of the app, but **the types are already written for you**. The pages and their parts are bare starters: a heading, the data they receive, and `TODO` comments. Building the layout and adding your own styles is up to you. Most of the time you only edit the JSX (the HTML-like part) and classes, the same as you would in a `.jsx` file.
+The files are TypeScript (`.tsx`) so they fit with the rest of the app, but **the types are already written for you**. Both pages are built and styled. To change them or add a part, you mostly edit the JSX (the HTML-like part) and classes, the same as you would in a `.jsx` file.
 
 ## Where to work
 
-| Page | URL | Edit the page here | Build its parts here |
+| Page | URL | Edit the page here | Its parts live here |
 |---|---|---|---|
-| Landing | `/` | `components/landing/landing-page.tsx` (the `LandingPage` function at the bottom) | `components/landing/sections/` |
-| Dashboard | `/dashboard` (sidebar: Dashboard) | `components/dashboard/dashboard-page.tsx` | `components/dashboard/` |
+| Landing | `/` | `components/landing/landing-page.tsx` (the `LandingPage` function near the bottom) | `components/landing/sections/` (sections below the hero), `components/landing/story/` (the animated contract story) |
+| Dashboard | `/home` (sidebar: Home) | `components/dashboard/dashboard-page.tsx` | `components/dashboard/` |
 
 You should not need to touch the files in `app/` for these pages; they only connect the URL to the page component.
 
-Each parts folder already has a starter file (`sections/hero-section.tsx` for the landing page, `cardInfo.tsx` for the dashboard) that receives the right data. Fill it in, or copy it to make a new part.
+Styling: the dashboard uses Tailwind classes, like the rest of the app. The landing page sections use BEM class names starting with `lp-`, defined in `components/landing/sections/landing-sections.css`.
 
-What already works: the URLs and the data each part receives. The Sign Up / Login / Theme buttons on the landing page also work; they are just unstyled.
+To make a new part, copy a small existing one (for example `components/dashboard/cardInfo.tsx`) and follow the steps below. `sections/hero-section.tsx` is an unused bare starter you can also copy.
 
 ## Making a new component
 
