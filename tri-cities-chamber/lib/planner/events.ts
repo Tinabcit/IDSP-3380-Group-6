@@ -2,13 +2,11 @@ import { format, isValid, parse } from "date-fns";
 
 import type { ChamberEvent, EventCategory, EventInput, ISODate } from "./types";
 
-/** Every event category with the label shown to people. The order is the order in dropdowns. */
+/** Every type of event with the label shown to people. The order is the order in dropdowns. */
 export const EVENT_CATEGORIES: { value: EventCategory; label: string }[] = [
-  { value: "networking", label: "Networking" },
-  { value: "workshop", label: "Workshop" },
-  { value: "meeting", label: "Meeting" },
-  { value: "fundraiser", label: "Fundraiser" },
-  { value: "other", label: "Other" },
+  { value: "signature", label: "Signature event" },
+  { value: "series", label: "Event series" },
+  { value: "oneOff", label: "One-off event" },
 ];
 
 /**
@@ -16,21 +14,24 @@ export const EVENT_CATEGORIES: { value: EventCategory; label: string }[] = [
  * the only cue: the category name is also shown in the day list and as a badge.
  */
 export const CATEGORY_STYLES: Record<EventCategory, string> = {
-  networking: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100",
-  workshop: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
-  meeting: "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-100",
-  fundraiser: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
-  other: "bg-muted text-foreground",
+  signature: "bg-signature-soft text-signature-foreground",
+  series: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-100",
+  oneOff: "bg-muted text-foreground",
 };
 
-/** The event's category, or "other" for events saved before categories existed. */
+/**
+ * The event's type. Signature events are always "signature". Events saved
+ * before types existed (or with an old category like "workshop") are "oneOff".
+ */
 export function categoryOf(event: ChamberEvent): EventCategory {
-  return event.category ?? "other";
+  if (event.isSignature) return "signature";
+  if (event.category === "series") return "series";
+  return "oneOff";
 }
 
-/** The label people see for a category, e.g. "Workshop". */
+/** The label people see for a type, e.g. "Event series". */
 export function categoryLabel(category: EventCategory): string {
-  return EVENT_CATEGORIES.find((c) => c.value === category)?.label ?? "Other";
+  return EVENT_CATEGORIES.find((c) => c.value === category)?.label ?? "One-off event";
 }
 
 /** True for a 24-hour time written "HH:mm", such as "09:30". */
@@ -46,7 +47,7 @@ export function isValidISODate(value: string): value is ISODate {
 }
 
 /** Turns "13:00" into "1:00 PM". */
-function formatTime(value: string): string {
+export function formatTime(value: string): string {
   return format(parse(value, "HH:mm", new Date(2000, 0, 1)), "h:mm a");
 }
 
@@ -84,5 +85,148 @@ export function validateEventInput(input: EventInput): string | null {
   ) {
     return "The end time cannot be before the start time.";
   }
+  if (
+    input.attendees !== undefined &&
+    (!Number.isInteger(input.attendees) || input.attendees < 0)
+  ) {
+    return "Attendees must be a whole number, 0 or more.";
+  }
   return null;
+}
+
+/**
+ * The values typed in the event form. The same form is used on the Add Event
+ * page and in the calendar's add / edit pop-up. Everything is kept as text
+ * while typing; formToEventInput turns it into a saved event.
+ */
+export interface EventFormValues {
+  name: string;
+  startDate: string;
+  /** Blank for a one-day event. */
+  endDate: string;
+  /** Blank means all day. */
+  startTime: string;
+  endTime: string;
+  location: string;
+  /** Signature, series or one-off. Also sets isSignature when saved. */
+  category: EventCategory;
+  /** Expected number of people, as typed. Blank means unknown. */
+  attendees: string;
+  /** One name per sponsor box; people can add as many boxes as they need. */
+  sponsors: string[];
+  description: string;
+}
+
+/** The fields that can show an error message under them. */
+export type EventFormErrors = Partial<
+  Record<"name" | "startDate" | "endDate" | "endTime" | "attendees", string>
+>;
+
+/** An empty form for a new event on the given date. */
+export function emptyEventForm(date: string): EventFormValues {
+  return {
+    name: "",
+    startDate: date,
+    endDate: "",
+    startTime: "",
+    endTime: "",
+    location: "",
+    category: "oneOff",
+    attendees: "",
+    sponsors: [""],
+    description: "",
+  };
+}
+
+/** Fills the form from a saved event, so it can be edited. */
+export function eventToForm(event: ChamberEvent): EventFormValues {
+  const sponsors = event.sponsorNames ?? (event.sponsorName ? [event.sponsorName] : []);
+  return {
+    name: event.name,
+    startDate: event.startDate,
+    endDate: event.endDate !== event.startDate ? event.endDate : "",
+    startTime: event.startTime ?? "",
+    endTime: event.endTime ?? "",
+    location: event.location ?? event.address ?? "",
+    category: categoryOf(event),
+    attendees: event.attendees !== undefined ? String(event.attendees) : "",
+    sponsors: sponsors.length > 0 ? sponsors : [""],
+    description: event.description ?? "",
+  };
+}
+
+/**
+ * Checks the event form. Only the name and date are required. Returns a map of
+ * field name to a plain message, empty when everything is fine.
+ */
+export function validateEventForm(values: EventFormValues): EventFormErrors {
+  const errors: EventFormErrors = {};
+  if (!values.name.trim()) errors.name = "Enter the event name.";
+  if (!values.startDate.trim()) errors.startDate = "Choose the date of the event.";
+  else if (!isValidISODate(values.startDate)) errors.startDate = "Choose a real date.";
+  if (values.endDate) {
+    if (!isValidISODate(values.endDate)) errors.endDate = "Choose a real date.";
+    else if (!errors.startDate && values.endDate < values.startDate) {
+      errors.endDate = "The last day cannot be before the first day.";
+    }
+  }
+  const oneDay = !values.endDate || values.endDate === values.startDate;
+  if (oneDay && values.startTime && values.endTime && values.endTime < values.startTime) {
+    errors.endTime = "The end time cannot be before the start time.";
+  }
+  const attendees = values.attendees.trim();
+  if (attendees && (!/^\d+$/.test(attendees))) {
+    errors.attendees = "Enter a whole number, like 50.";
+  }
+  return errors;
+}
+
+/**
+ * Turns the form into event fields ready to save. Blank optional fields are left
+ * out. When editing, `saved` is the event being changed, so details the form does
+ * not show (email, phone, the uploaded file and the pillar) are kept. New events
+ * get `defaultPillarId`, because pillars are not shown to people.
+ */
+export function formToEventInput(
+  values: EventFormValues,
+  saved: ChamberEvent | undefined,
+  defaultPillarId: string
+): EventInput {
+  const sponsors = cleanSponsors(values.sponsors);
+  const location = values.location.trim();
+  const attendees = values.attendees.trim();
+  const startDate = values.startDate as ISODate;
+  return {
+    name: values.name.trim(),
+    startDate,
+    endDate: (values.endDate || values.startDate) as ISODate,
+    startTime: values.startTime || undefined,
+    // An end time means nothing without a start time.
+    endTime: values.startTime && values.endTime ? values.endTime : undefined,
+    pillarId: saved?.pillarId ?? defaultPillarId,
+    isSignature: values.category === "signature",
+    category: values.category,
+    location: location || undefined,
+    address: location || undefined,
+    attendees: attendees ? Number(attendees) : undefined,
+    sponsorNames: sponsors.length > 0 ? sponsors : undefined,
+    sponsorName: sponsors.length > 0 ? sponsors.join(", ") : undefined,
+    description: values.description.trim() || undefined,
+    email: saved?.email,
+    phone: saved?.phone,
+    fileName: saved?.fileName,
+  };
+}
+
+/** Trims sponsor names and drops blanks and repeats (ignoring case), keeping the order. */
+export function cleanSponsors(names: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of names) {
+    const name = raw.trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
 }

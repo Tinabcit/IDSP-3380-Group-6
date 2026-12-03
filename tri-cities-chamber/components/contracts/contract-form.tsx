@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, FileUp, Loader2, Plus, Sparkles, Ticket, Trash2 } from "lucide-react";
 
 import { usePlannerData } from "@/components/app-shell/planner-provider";
 import { useToast } from "@/components/app-shell/toast-provider";
@@ -19,9 +19,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { FormErrorSummary } from "@/components/ui/form-error-summary";
+import ReviewTasksDialog from "@/components/review-tasks-dialog/review-tasks-dialog";
 import { buildDemoSummary, formatCurrency, simulateExtraction } from "@/lib/planner/contracts";
+import {
+  compTicketSummary,
+  compTicketTotal,
+  foundNothing,
+  readContractText,
+  ticketCountText,
+  toContractGuess,
+  type ContractGuess,
+  type ReaderTicket,
+} from "@/lib/planner/contract-reader";
 import { formatShortDate, shiftISODate } from "@/lib/planner/dates";
-import type { Deliverable, PaymentInstalment } from "@/lib/planner/types";
+import { suggestTasks, toTaskInput, type ProposedTask } from "@/lib/planner/proposed-tasks";
+import type { PaymentInstalment } from "@/lib/planner/types";
 
 /** Special dropdown value that means "no event chosen". */
 const NONE = "none";
@@ -29,11 +43,19 @@ const NONE = "none";
 const NEW_PARTNER = "new";
 
 /**
- * Makes a unique id for each payment/deliverable row added in the form
+ * Makes a unique id for each payment row added in the form
  * (the form needs ids before the contract is saved).
  */
 let rowCounter = 0;
 const rowId = (prefix: string) => `${prefix}-${Date.now()}-${rowCounter++}`;
+
+/** Scrolls a field into the middle of the screen and puts the cursor in it. */
+function showField(id: string) {
+  const field = document.getElementById(id);
+  if (!field) return;
+  field.scrollIntoView({ behavior: "smooth", block: "center" });
+  field.focus({ preventScroll: true });
+}
 
 /** Error messages to show under fields that were filled in wrong. */
 interface Errors {
@@ -44,8 +66,9 @@ interface Errors {
 
 /**
  * The "New contract" page (/contracts/new).
- * You can upload a file (we pretend to read it and fill the fields in), then
- * check or edit the partner, event, amount, payments and deliverables.
+ * You can upload a file (its text is read in the browser and pattern rules fill
+ * the fields in; if nothing is found we fall back to guessing from the file name), then
+ * check or edit the partner, event, amount and payments.
  * On save it creates the contract plus reminder tasks on the calendar, then
  * takes you to the new contract's page.
  */
@@ -55,10 +78,20 @@ export function ContractForm() {
   const { today } = data;
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
+  const readErrorBox = useRef<HTMLDivElement>(null);
 
   const [fileName, setFileName] = useState<string | undefined>();
   const [reading, setReading] = useState(false);
-  const [autoFilled, setAutoFilled] = useState(false);
+  // How the fields were filled from the file: read from its text, or guessed from its name.
+  const [autoFilled, setAutoFilled] = useState<"read" | "guessed" | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  // Comp tickets found in the file: how many go to each event.
+  const [compTickets, setCompTickets] = useState<ReaderTicket[]>([]);
+  // The file mentions complimentary tickets that the reader could not count.
+  const [ticketsNeedCheck, setTicketsNeedCheck] = useState(false);
+  const [proposed, setProposed] = useState<ProposedTask[]>([]);
+  const [kept, setKept] = useState<ProposedTask[]>([]);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const [sponsorId, setSponsorId] = useState<string>("");
   const [newPartner, setNewPartner] = useState("");
@@ -72,7 +105,6 @@ export function ContractForm() {
   const [renewalDate, setRenewalDate] = useState<string>("");
 
   const [payments, setPayments] = useState<PaymentInstalment[]>([]);
-  const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
   const [assigneeId, setAssigneeId] = useState(data.currentUserId);
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -81,32 +113,105 @@ export function ContractForm() {
   const amountNumber = Number(amount);
   const scheduled = payments.reduce((n, p) => n + p.amount, 0);
 
+  /** Puts what Claude found into the form, then opens Review tasks if it found any. */
+  function applyGuess(guess: ContractGuess) {
+    if (guess.sponsorId) setSponsorId(guess.sponsorId);
+    else if (guess.newPartnerName) {
+      setSponsorId(NEW_PARTNER);
+      setNewPartner(guess.newPartnerName);
+    }
+    if (guess.eventId) setEventId(guess.eventId);
+    if (guess.title) setTitle(guess.title);
+    if (guess.amount) setAmount(String(guess.amount));
+    if (guess.signedDate) setSignedDate(guess.signedDate);
+    if (guess.expirationDate) setExpirationDate(guess.expirationDate);
+    if (guess.renewalDate) setRenewalDate(guess.renewalDate);
+    setPayments(guess.payments.map((p) => ({ ...p, id: rowId("pay"), paid: false })));
+    // Keep the comp ticket counts with the contract, even if some ticket tasks are dismissed.
+    setCompTickets(guess.compTickets);
+    setTicketsNeedCheck(guess.ticketsNeedCheck);
+    const summary = compTicketSummary(guess.compTickets);
+    if (summary) setNotes((current) => (current.trim() ? `${current.trim()}\n\n${summary}` : summary));
+    setProposed(guess.tasks);
+    setKept([]);
+    if (guess.tasks.length > 0) setReviewOpen(true);
+  }
+
+  /** The old stand-in: fills the form with best guesses from the file name only. */
+  function applyFileNameGuess(fileName: string) {
+    setCompTickets([]);
+    setTicketsNeedCheck(false);
+    const guess = simulateExtraction(fileName, data.sponsors, data.events, {
+      today,
+      deposit: shiftISODate(today, 14),
+      balance: shiftISODate(today, 45),
+    });
+    if (guess.sponsorId) setSponsorId(guess.sponsorId);
+    if (guess.eventId) setEventId(guess.eventId);
+    if (guess.title) setTitle(guess.title);
+    if (guess.amount) setAmount(String(guess.amount));
+    if (guess.payments) {
+      setPayments(guess.payments.map((p) => ({ ...p, id: rowId("pay") })));
+    }
+    const guessedSponsor = data.sponsors.find((s) => s.id === guess.sponsorId);
+    const guessedEvent = data.events.find((e) => e.id === guess.eventId);
+    setProposed(
+      suggestTasks({
+        fileName,
+        eventName: guessedEvent?.name ?? guess.title ?? "",
+        sponsorName: guessedSponsor?.name ?? "",
+        eventDate: guessedEvent?.startDate ?? shiftISODate(today, 45),
+      })
+    );
+    setKept([]);
+    setReviewOpen(true);
+  }
+
   /**
-   * Runs when a file is chosen. After a short pretend "reading" delay it fills
-   * the form with best guesses (see simulateExtraction).
+   * Runs when a file is chosen. Reads the file's text in the browser and fills
+   * the form from it (see readContractText). If the file cannot be read, or no
+   * details are found (for example a scanned PDF), it says so and falls back
+   * to guessing from the file name.
    */
-  function handleFile(file: File | undefined) {
+  async function handleFile(file: File | undefined) {
     if (!file) return;
     setFileName(file.name);
     setReading(true);
-    // Stand-in for real extraction: wait a moment, then fill in best guesses.
-    window.setTimeout(() => {
-      const guess = simulateExtraction(file.name, data.sponsors, data.events, {
-        today,
-        deposit: shiftISODate(today, 14),
-        balance: shiftISODate(today, 45),
-      });
-      if (guess.sponsorId) setSponsorId(guess.sponsorId);
-      if (guess.eventId) setEventId(guess.eventId);
-      if (guess.title) setTitle(guess.title);
-      if (guess.amount) setAmount(String(guess.amount));
-      if (guess.payments) {
-        setPayments(guess.payments.map((p) => ({ ...p, id: rowId("pay") })));
+    setReadError(null);
+    setErrors({});
+    try {
+      const { contractFileText } = await import("./contract-file-text");
+      const text = await contractFileText(file);
+      const result = readContractText(text, data.sponsors, data.events, file.name, today);
+      if (foundNothing(result)) {
+        throw new Error(
+          "No payment details were found in this file (scanned PDFs have no text to read), so the fields were guessed from the file name."
+        );
       }
-      setErrors({});
-      setAutoFilled(true);
+      applyGuess(toContractGuess(result, data.sponsors, data.events, today));
+      setAutoFilled("read");
+    } catch (error) {
+      setReadError(
+        error instanceof Error && error.message
+          ? error.message
+          : "The file could not be read, so the fields were guessed from the file name."
+      );
+      applyFileNameGuess(file.name);
+      setAutoFilled("guessed");
+    } finally {
       setReading(false);
-    }, 900);
+    }
+  }
+
+  // When a file cannot be read, bring the message into view so it is not missed.
+  useEffect(() => {
+    if (readError) readErrorBox.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [readError]);
+
+  /** Closes the dialog and remembers the saved tasks until the contract is saved. */
+  function handleReviewDone(saved: ProposedTask[]) {
+    setKept(saved);
+    setReviewOpen(false);
   }
 
   /** Adds an empty payment row, due in 30 days. */
@@ -120,14 +225,6 @@ export function ContractForm() {
         amount: 0,
         paid: false,
       },
-    ]);
-  }
-
-  /** Adds an empty deliverable row, due in 14 days. */
-  function addDeliverable() {
-    setDeliverables((rows) => [
-      ...rows,
-      { id: rowId("del"), label: "", dueDate: shiftISODate(today, 14), done: false },
     ]);
   }
 
@@ -147,6 +244,10 @@ export function ContractForm() {
     if (!(amountNumber > 0)) next.amount = "Enter the total sponsorship amount.";
     if (next.sponsor || next.title || next.amount) {
       setErrors(next);
+      // Take the user to the first field that needs fixing.
+      if (next.sponsor) showField(creatingPartner ? "c-new-partner" : "c-partner");
+      else if (next.title) showField("c-title");
+      else showField("c-amount");
       return;
     }
 
@@ -162,9 +263,6 @@ export function ContractForm() {
       ...p,
       label: p.label.trim() || `Payment ${i + 1}`,
     }));
-    const cleanDeliverables = deliverables
-      .filter((d) => d.label.trim())
-      .map((d) => ({ ...d, label: d.label.trim() }));
     const input = {
       title: title.trim(),
       sponsorId: finalSponsorId,
@@ -179,7 +277,6 @@ export function ContractForm() {
 
       fileName,
       payments: cleanPayments,
-      deliverables: cleanDeliverables,
       notes: notes.trim() || undefined,
     };
 
@@ -187,23 +284,30 @@ export function ContractForm() {
       { ...input, summary: buildDemoSummary(input, sponsorName, event?.name) },
       { assigneeId }
     );
-    toast({ title: "Contract created", description: input.title });
+    for (const task of kept) {
+      data.addTask(toTaskInput(task, { assigneeId, eventId: event?.id, sponsorId: finalSponsorId }));
+    }
+    toast({
+      title: "Contract created",
+      description:
+        kept.length > 0
+          ? `${input.title} and ${kept.length} ${kept.length === 1 ? "task" : "tasks"}`
+          : input.title,
+    });
     router.push(`/contracts/${id}`);
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="mx-auto grid max-w-2xl gap-6">
       <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-3 mb-1 text-muted-foreground">
-          <Link href="/contracts">
+        <Button render={<Link href="/contracts" />} nativeButton={false} variant="ghost" size="sm" className="-ml-3 mb-1 text-muted-foreground">
             <ArrowLeft />
             Contracts
-          </Link>
-        </Button>
+          </Button>
         <h1 className="text-xl font-bold leading-tight">New contract</h1>
         <p className="text-sm text-muted-foreground">
           Upload the signed file and check what we found, or fill it in by hand. Reminders for
-          every payment and deliverable are added to the calendar for you.
+          every payment are added to the calendar for you.
         </p>
       </div>
 
@@ -216,11 +320,12 @@ export function ContractForm() {
           aria-label="Contract file"
           onChange={(e) => handleFile(e.target.files?.[0])}
         />
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => fileInput.current?.click()}
           disabled={reading}
-          className="flex w-full flex-col items-center gap-1.5 rounded-lg border-2 border-dashed bg-card px-4 py-8 text-center transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
+          className="h-auto w-full flex-col gap-1.5 whitespace-normal rounded-lg border-2 border-dashed border-border px-4 py-8 text-center font-normal hover:border-primary/50 hover:bg-card hover:text-foreground disabled:opacity-70 [&_svg]:size-6"
         >
           {reading ? (
             <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
@@ -237,7 +342,23 @@ export function ContractForm() {
           <span className="text-sm text-muted-foreground">
             {fileName && !reading ? "Choose a different file" : "Tap to choose a file"}
           </span>
-        </button>
+        </Button>
+        {readError && (
+          <div
+            ref={readErrorBox}
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <div>
+              <p className="font-medium">We couldn&rsquo;t read this file</p>
+              <p className="mt-1">{readError}</p>
+              <p className="mt-1">
+                Check every field below before saving, or try a different PDF or Word (.docx) file.
+              </p>
+            </div>
+          </div>
+        )}
         {autoFilled && (
           <p
             role="status"
@@ -245,10 +366,60 @@ export function ContractForm() {
           >
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span>
-              Demo: these fields were guessed from the file name. Check every one before saving.
-              The finished version will read the contract itself.
+              {autoFilled === "read"
+                ? "We read the contract and filled in what we found. Check every field before saving, since unusual wording can be missed."
+                : "Demo: these fields were guessed from the file name. Check every one before saving."}
             </span>
           </p>
+        )}
+        {ticketsNeedCheck && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-overdue/40 bg-overdue/10 px-3 py-2 text-sm text-overdue"
+          >
+            <Ticket className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>
+              This contract mentions complimentary tickets, but we could not tell how many go to
+              each event. Check the contract and add the comp ticket tasks by hand.
+            </span>
+          </p>
+        )}
+        {compTickets.length > 0 && (
+          <section className="rounded-md border bg-card px-3 py-3 text-sm" aria-labelledby="comp-tickets-title">
+            <h2 id="comp-tickets-title" className="flex items-center gap-2 font-semibold">
+              <Ticket className="h-4 w-4 text-primary" aria-hidden />
+              Comp tickets in this contract
+            </h2>
+            <ul className="mt-2 divide-y">
+              {compTickets.map((t) => (
+                <li key={`${t.unit}-${t.event}-${t.timesPerYear ?? 1}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <span>{t.event}</span>
+                  <span className="shrink-0 text-right font-semibold tabular-nums">
+                    {ticketCountText(t)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 flex justify-between gap-3 border-t pt-2 font-semibold">
+              <span>Total</span>
+              <span className="tabular-nums">{compTicketTotal(compTickets)}</span>
+            </p>
+            <p className="mt-2 text-muted-foreground">
+              Each one is also a task in Review tasks, and this list is added to the notes below.
+            </p>
+          </section>
+        )}
+        {proposed.length > 0 && (
+          <div className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2 text-sm">
+            <p role="status">
+              {kept.length > 0
+                ? `${kept.length} ${kept.length === 1 ? "task" : "tasks"} from the file will be added with this contract.`
+                : "No tasks from the file saved yet."}
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={() => setReviewOpen(true)}>
+              Review tasks
+            </Button>
+          </div>
         )}
       </section>
 
@@ -257,7 +428,14 @@ export function ContractForm() {
 
         <div className="grid gap-2">
           <Label htmlFor="c-partner">Partner</Label>
-          <Select value={sponsorId} onValueChange={setSponsorId}>
+          <Select
+            value={sponsorId || null}
+            onValueChange={setSponsorId}
+            items={[
+              ...data.sponsors.map((s) => ({ value: s.id, label: s.name })),
+              { value: NEW_PARTNER, label: "Add a new partner" },
+            ]}
+          >
             <SelectTrigger id="c-partner" aria-invalid={Boolean(errors.sponsor)}>
               <SelectValue placeholder="Choose a partner" />
             </SelectTrigger>
@@ -272,6 +450,7 @@ export function ContractForm() {
           </Select>
           {sponsorId === NEW_PARTNER && (
             <Input
+              id="c-new-partner"
               value={newPartner}
               onChange={(e) => setNewPartner(e.target.value)}
               placeholder="New partner name"
@@ -284,7 +463,14 @@ export function ContractForm() {
 
         <div className="grid gap-2">
           <Label htmlFor="c-event">Event</Label>
-          <Select value={eventId} onValueChange={setEventId}>
+          <Select
+            value={eventId}
+            onValueChange={setEventId}
+            items={[
+              { value: NONE, label: "Not tied to one event" },
+              ...sortedEvents.map((e) => ({ value: e.id, label: `${e.name} (${formatShortDate(e.startDate)})` })),
+            ]}
+          >
             <SelectTrigger id="c-event">
               <SelectValue />
             </SelectTrigger>
@@ -375,7 +561,7 @@ export function ContractForm() {
           </p>
         )}
         {payments.map((p, i) => (
-          <div key={p.id} className="grid gap-2 rounded-md border bg-card p-3 sm:grid-cols-[1fr_9rem_7rem_auto] sm:items-end">
+          <Card key={p.id} className="grid gap-2 rounded-md p-3 sm:grid-cols-[1fr_9rem_7rem_auto] sm:items-end">
             <div className="grid gap-1.5">
               <Label htmlFor={`pay-label-${p.id}`} className="text-xs">Label</Label>
               <Input
@@ -419,7 +605,7 @@ export function ContractForm() {
             >
               <Trash2 />
             </Button>
-          </div>
+          </Card>
         ))}
         {payments.length > 0 && amountNumber > 0 && scheduled !== amountNumber && (
           <p role="status" className="text-sm text-overdue">
@@ -433,59 +619,15 @@ export function ContractForm() {
         </Button>
       </fieldset>
 
-      <fieldset className="grid gap-3">
-        <legend className="mb-1 text-base font-semibold">What we owe the partner</legend>
-        {deliverables.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Logo placement, tickets, a speaking slot, anything promised in the contract.
-          </p>
-        )}
-        {deliverables.map((d, i) => (
-          <div key={d.id} className="grid gap-2 rounded-md border bg-card p-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
-            <div className="grid gap-1.5">
-              <Label htmlFor={`del-label-${d.id}`} className="text-xs">Deliverable</Label>
-              <Input
-                id={`del-label-${d.id}`}
-                value={d.label}
-                onChange={(e) =>
-                  setDeliverables((rows) => rows.map((r) => (r.id === d.id ? { ...r, label: e.target.value } : r)))
-                }
-                placeholder="e.g. Logo in event program"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`del-date-${d.id}`} className="text-xs">Due</Label>
-              <Input
-                id={`del-date-${d.id}`}
-                type="date"
-                value={d.dueDate}
-                onChange={(e) =>
-                  setDeliverables((rows) => rows.map((r) => (r.id === d.id ? { ...r, dueDate: e.target.value } : r)))
-                }
-              />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Remove deliverable ${i + 1}`}
-              onClick={() => setDeliverables((rows) => rows.filter((r) => r.id !== d.id))}
-            >
-              <Trash2 />
-            </Button>
-          </div>
-        ))}
-        <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={addDeliverable}>
-          <Plus />
-          Add deliverable
-        </Button>
-      </fieldset>
-
       <fieldset className="grid gap-4">
         <legend className="mb-1 text-base font-semibold">Follow-up</legend>
         <div className="grid gap-2">
           <Label htmlFor="c-assignee">Who gets the reminders</Label>
-          <Select value={assigneeId} onValueChange={setAssigneeId}>
+          <Select
+            value={assigneeId}
+            onValueChange={setAssigneeId}
+            items={data.staff.map((p) => ({ value: p.id, label: p.name }))}
+          >
             <SelectTrigger id="c-assignee">
               <SelectValue />
             </SelectTrigger>
@@ -506,14 +648,20 @@ export function ContractForm() {
         </div>
       </fieldset>
 
+      <FormErrorSummary errors={errors} />
+
       <div className="flex justify-end gap-2 border-t pt-4">
-        <Button asChild variant="outline">
-          <Link href="/contracts">Cancel</Link>
-        </Button>
+        <Button render={<Link href="/contracts" />} nativeButton={false} variant="outline">Cancel</Button>
         <Button type="submit" disabled={reading}>
           Save contract
         </Button>
       </div>
+      <ReviewTasksDialog
+        open={reviewOpen}
+        tasks={proposed}
+        onDone={handleReviewDone}
+        onClose={() => setReviewOpen(false)}
+      />
     </form>
   );
 }

@@ -48,8 +48,12 @@ export interface StaffMember {
   initials: string;
 }
 
-/** The kinds of event, used for colour coding. Events without one count as "other". */
-export type EventCategory = "networking" | "workshop" | "meeting" | "fundraiser" | "other";
+/**
+ * The type of event: one of the Chamber's main signature events, part of a
+ * repeating series, or a one-off. Events without one count as "oneOff"
+ * (or "signature" when isSignature is set).
+ */
+export type EventCategory = "signature" | "series" | "oneOff";
 
 export interface ChamberEvent {
   id: string;
@@ -65,12 +69,29 @@ export interface ChamberEvent {
   /** End time as 24-hour "HH:mm". Only used when startTime is set. */
   endTime?: string;
   description?: string;
-  /** Missing on events saved before categories existed; treat as "other". */
+  /** Missing on events saved before types existed; read it with categoryOf. */
   category?: EventCategory;
+  /** Free-text sponsor names typed on the Add Event page, joined with ", ". */
+  sponsorName?: string;
+  /** Every sponsor typed on the Add Event page (the page allows as many as needed). */
+  sponsorNames?: string[];
+  /** Contact email for the event. */
+  email?: string;
+  /** Contact phone number for the event. */
+  phone?: string;
+  /** Street address of the event. */
+  address?: string;
+  /** Name of the PDF uploaded with the event (the file itself is not stored). */
+  fileName?: string;
+  /** How many people are expected. Missing means unknown. */
+  attendees?: number;
 }
 
 /** Fields the user can set when creating or editing an event. */
 export type EventInput = Omit<ChamberEvent, "id">;
+
+/** How urgent a task is. */
+export type TaskPriority = "low" | "medium" | "high";
 
 export interface Task {
   id: string;
@@ -80,11 +101,17 @@ export interface Task {
   assigneeId: string;
   eventId?: string;
   sponsorId?: string;
-  /** Set when the task was generated from a contract payment or deliverable. */
+  /** Set when the task was generated from a contract payment. */
   contractId?: string;
-  /** The payment or deliverable this task mirrors, kept in sync both ways. */
+  /** The payment this task mirrors, kept in sync both ways. */
   contractItemId?: string;
   notes?: string;
+  /** How urgent the task is. Missing means it has not been set. */
+  priority?: TaskPriority;
+  /** Start time as 24-hour "HH:mm". Missing means the task has no set time. */
+  startTime?: string;
+  /** End time as 24-hour "HH:mm". Only used when startTime is set. */
+  endTime?: string;
   createdAt: string;
 }
 
@@ -96,13 +123,6 @@ export interface PaymentInstalment {
   dueDate: ISODate;
   amount: number;
   paid: boolean;
-}
-
-export interface Deliverable {
-  id: string;
-  label: string;
-  dueDate: ISODate;
-  done: boolean;
 }
 
 export interface ContractSummary {
@@ -132,7 +152,6 @@ export interface Contract {
 
   fileName?: string;
   payments: PaymentInstalment[];
-  deliverables: Deliverable[];
   summary?: ContractSummary;
   notes?: string;
   createdAt: string;
@@ -150,7 +169,7 @@ export interface ActivityEntry {
   contractId?: string;
 }
 
-export type ContractGroupBy = "none" | "event" | "pillar" | "partner";
+export type ContractGroupBy = "none" | "event" | "partner";
 export type ContractSortBy = "nextDue" | "amount" | "title" | "partner";
 
 export type TaskStatus = "pending" | "overdue" | "completed";
@@ -162,10 +181,13 @@ export interface PlannerFilters {
   signatureOnly: boolean;
   pillarId: string | null;
   sponsorId: string | null;
+  /** One specific event (calendar only). */
+  eventId: string | null;
 }
 
 export const EMPTY_FILTERS: PlannerFilters = {
   signatureOnly: false,
   pillarId: null,
   sponsorId: null,
+  eventId: null,
 };

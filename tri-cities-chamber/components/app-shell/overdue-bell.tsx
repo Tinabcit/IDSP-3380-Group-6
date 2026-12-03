@@ -9,6 +9,7 @@ import { overdueTasks } from "@/lib/planner/reminders";
 import { cn } from "@/lib/utils";
 
 import { useOptionalPlannerData } from "./planner-provider";
+import { Button } from "@/components/ui/button";
 
 /** Width of the dropdown in pixels, and the smallest gap kept to the screen edge. */
 const PANEL_WIDTH = 352;
@@ -23,7 +24,7 @@ const MAX_LISTED = 6;
  * "View all overdue" opens the calendar at the "Coming up" list, which shows
  * every overdue task first.
  */
-export function OverdueBell({ align = "right" }: { align?: "left" | "right" }) {
+export function OverdueBell({ align = "right" }: { align?: "left" | "right" | "beside" }) {
   const data = useOptionalPlannerData();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -40,9 +41,10 @@ export function OverdueBell({ align = "right" }: { align?: "left" | "right" }) {
     if (!open && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
       const width = Math.min(PANEL_WIDTH, window.innerWidth - 2 * EDGE_GAP);
-      const wanted = align === "left" ? rect.left : rect.right - width;
+      // "beside" puts the list on the right of the bell, level with it (used in the sidebar).
+      const wanted = align === "beside" ? rect.right + 8 : align === "left" ? rect.left : rect.right - width;
       const left = Math.max(EDGE_GAP, Math.min(wanted, window.innerWidth - width - EDGE_GAP));
-      setPos({ top: rect.bottom + 8, left });
+      setPos({ top: align === "beside" ? Math.max(EDGE_GAP, rect.top) : rect.bottom + 8, left });
     }
     setOpen((o) => !o);
   }
@@ -76,11 +78,13 @@ export function OverdueBell({ align = "right" }: { align?: "left" | "right" }) {
       <button
         ref={buttonRef}
         type="button"
+        // variant="ghost"
+        // size="icon"
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={`Overdue notifications, ${overdue.length} overdue`}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative h-9 w-9 hover:bg-secondary [&_svg]:size-5"
       >
         <Bell className="h-5 w-5" aria-hidden />
         {overdue.length > 0 && (

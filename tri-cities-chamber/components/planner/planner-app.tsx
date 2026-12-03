@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { addMonths, endOfMonth, isSameMonth, startOfMonth } from "date-fns";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useTasksFilters } from "@/components/app-shell/app-sidebar";
 import { usePlannerData } from "@/components/app-shell/planner-provider";
 import { useToast } from "@/components/app-shell/toast-provider";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/components/events/event-form-dialog";
 import { fromISODate, getMonthGrid, toISODate } from "@/lib/planner/dates";
 import { isValidISODate } from "@/lib/planner/events";
+import { calendarSearchResults, searchEvents, searchTasks } from "@/lib/planner/tasks";
 import {
   eventsOnDate,
   filterEvents,
@@ -33,10 +35,12 @@ import {
   type TaskInput,
 } from "@/lib/planner/types";
 
+import { DayDetailsDialog } from "./day-details-dialog";
 import { DayPanel } from "./day-panel";
 import { FilterBar } from "./filter-bar";
 import { MonthGrid } from "./month-grid";
 import { MonthHeader } from "./month-header";
+import { SearchResults } from "./search-results";
 import { TaskFormDialog, type TaskFormState } from "./task-form-dialog";
 import { UpcomingPanel } from "./upcoming-panel";
 
@@ -56,6 +60,9 @@ export function PlannerApp() {
   const { today, lookups } = store;
   const toast = useToast();
   const dateParam = useSearchParams().get("date");
+  // The sidebar search box also narrows down the calendar.
+  const { search, setSearch } = useTasksFilters();
+  const searching = search.trim() !== "";
 
   const [viewMonth, setViewMonth] = useState(() =>
     startOfMonth(fromISODate(today)),
@@ -65,7 +72,12 @@ export function PlannerApp() {
   const [filters, setFilters] = useState<PlannerFilters>(EMPTY_FILTERS);
   const [formState, setFormState] = useState<TaskFormState | null>(null);
   const [eventForm, setEventForm] = useState<EventFormState | null>(null);
+  const [detailsDate, setDetailsDate] = useState<ISODate | null>(null);
   const [announcement, setAnnouncement] = useState("");
+
+  // Next keeps a page's state alive while it is hidden after you navigate away,
+  // so clear the filters when the calendar is left (the cleanup runs on hide / unmount).
+  useEffect(() => () => setFilters(EMPTY_FILTERS), []);
 
   // Opening "/calendar?date=2025-03-07" (from the header bell) jumps to that day. This
   // adjusts state while rendering, once per new value of the URL.
@@ -78,13 +90,29 @@ export function PlannerApp() {
     }
   }
 
+  // Every event for the "All events" filter dropdown, soonest first.
+  const eventOptions = useMemo(
+    () => [...store.events].sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [store.events],
+  );
+
   const visibleEvents = useMemo(
-    () => filterEvents(store.events, filters, store.tasks),
-    [store.events, store.tasks, filters],
+    () => searchEvents(filterEvents(store.events, filters, store.tasks), search),
+    [store.events, store.tasks, filters, search],
   );
   const visibleTasks = useMemo(
-    () => filterTasks(store.tasks, filters, lookups.eventsById),
-    [store.tasks, filters, lookups.eventsById],
+    () =>
+      searchTasks(
+        filterTasks(store.tasks, filters, lookups.eventsById),
+        search,
+        lookups.eventsById,
+        lookups.sponsorsById,
+      ),
+    [store.tasks, filters, search, lookups.eventsById, lookups.sponsorsById],
+  );
+  const searchResults = useMemo(
+    () => (searching ? calendarSearchResults(visibleTasks, visibleEvents) : []),
+    [searching, visibleTasks, visibleEvents],
   );
 
   const summaries = useMemo(() => {
@@ -243,7 +271,7 @@ export function PlannerApp() {
     [],
   );
 
-  const filtersActive = hasActiveFilters(filters);
+  const filtersActive = hasActiveFilters(filters) || searching;
 
   return (
     <div className='flex flex-col'>
@@ -251,7 +279,7 @@ export function PlannerApp() {
         <div>
           <h1 className='text-xl font-bold leading-tight'>Calendar</h1>
           <p className='text-sm text-muted-foreground'>
-            Events, sponsor deliverables and reminders
+            Events, payments and reminders
           </p>
         </div>
         <div className='flex gap-2'>
@@ -279,8 +307,9 @@ export function PlannerApp() {
         <div className='grid content-start gap-4'>
           <FilterBar
             filters={filters}
-            pillars={store.pillars}
             sponsors={store.sponsors}
+            events={eventOptions}
+            showSignature={false}
             onChange={setFilters}
           />
           {filtersActive && (
@@ -291,6 +320,14 @@ export function PlannerApp() {
               Showing {visibleEvents.length} of {store.events.length} events and{" "}
               {visibleTasks.length} of {store.tasks.length} tasks.
             </p>
+          )}
+          {searching && (
+            <SearchResults
+              query={search.trim()}
+              results={searchResults}
+              onPick={selectDate}
+              onClear={() => setSearch("")}
+            />
           )}
           <MonthHeader
             month={viewMonth}
@@ -308,8 +345,9 @@ export function PlannerApp() {
               {filtersActive ?
                 "No events match the filters this month."
               : "No events this month."}{" "}
-              <button
+              <Button
                 type='button'
+                variant='link'
                 onClick={() =>
                   openAddEvent(
                     isSameMonth(fromISODate(selectedDate), viewMonth) ?
@@ -317,10 +355,10 @@ export function PlannerApp() {
                     : toISODate(viewMonth),
                   )
                 }
-                className='font-medium text-primary underline-offset-2 hover:underline'
+                className='h-auto p-0 underline-offset-2'
               >
                 Add an event
-              </button>
+              </Button>
             </p>
           )}
           <MonthGrid
@@ -343,7 +381,7 @@ export function PlannerApp() {
             tasks={dayTasks}
             lookups={lookups}
             onAddTask={openCreate}
-            onAddEvent={openAddEvent}
+            onOpenDetails={setDetailsDate}
             onEditEvent={openEditEvent}
             onDeleteEvent={handleEventDelete}
             onToggle={handleToggle}
@@ -361,6 +399,20 @@ export function PlannerApp() {
           />
         </aside>
       </main>
+
+      <DayDetailsDialog
+        date={detailsDate}
+        events={visibleEvents}
+        tasks={visibleTasks}
+        lookups={lookups}
+        onClose={() => setDetailsDate(null)}
+        onChangeDate={setDetailsDate}
+        onAddEvent={(date) => {
+          setDetailsDate(null);
+          openAddEvent(date);
+        }}
+        onToggle={handleToggle}
+      />
 
       <TaskFormDialog
         state={formState}

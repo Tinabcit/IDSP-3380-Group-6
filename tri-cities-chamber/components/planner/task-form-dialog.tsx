@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FormErrorSummary } from "@/components/ui/form-error-summary";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatShortDate } from "@/lib/planner/dates";
+import { applyTemplate, TASK_TEMPLATES } from "@/lib/planner/tasks";
 import type {
   ChamberEvent,
   ISODate,
@@ -90,9 +92,11 @@ interface FormErrors {
 }
 
 /**
- * The form for creating or editing a task. It keeps a draft of what you typed,
- * checks that a title and due date were entered when you save, then passes the
- * result to the parent and closes.
+ * The form for creating or editing a task. It shows the same few fields as the
+ * Review tasks dialog: title, task information, sponsor, event and due date.
+ * New tasks are assigned to the first staff member (the current user). It
+ * checks that a title and due date were entered, passes the result to the
+ * parent and closes.
  */
 function TaskForm({
   state,
@@ -111,6 +115,8 @@ function TaskForm({
           eventId: state.task.eventId,
           sponsorId: state.task.sponsorId,
           notes: state.task.notes,
+          startTime: state.task.startTime,
+          endTime: state.task.endTime,
         }
       : {
           title: "",
@@ -120,6 +126,7 @@ function TaskForm({
 
   const [values, setValues] = useState<TaskInput>(initial);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [template, setTemplate] = useState<string | null>(null);
 
   const sortedEvents = [...events].sort((a, b) =>
     a.startDate.localeCompare(b.startDate)
@@ -129,6 +136,13 @@ function TaskForm({
   function update<K extends keyof TaskInput>(key: K, value: TaskInput[K]) {
     setValues((v) => ({ ...v, [key]: value }));
     if (key in errors) setErrors((e) => ({ ...e, [key]: undefined }));
+  }
+
+  /** Fills the title and notes from the picked template. They can still be edited after. */
+  function pickTemplate(value: string) {
+    setTemplate(value);
+    setValues((v) => applyTemplate(v, value));
+    setErrors((e) => ({ ...e, title: undefined }));
   }
 
   /**
@@ -150,6 +164,7 @@ function TaskForm({
         ...values,
         title,
         notes: values.notes?.trim() || undefined,
+        // Times and assignee are not on the form; an edited task keeps the ones it had.
       },
       state.mode === "edit" ? state.task.id : undefined
     );
@@ -163,12 +178,36 @@ function TaskForm({
       <DialogHeader>
         <DialogTitle>{isEdit ? "Edit task" : "New task"}</DialogTitle>
         <DialogDescription>
-          Link it to an event or sponsor so the team can find it later.
+          Give it a title and due date. Link a sponsor or event so the team can find it later.
         </DialogDescription>
       </DialogHeader>
 
+      {!isEdit && (
+        <div className="grid gap-2">
+          <Label htmlFor="task-template">
+            Start from a template <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <Select
+            value={template}
+            onValueChange={(v) => v && pickTemplate(v)}
+            items={TASK_TEMPLATES.map((t) => ({ value: t.value, label: t.label }))}
+          >
+            <SelectTrigger id="task-template" className="w-full">
+              <SelectValue placeholder="Choose a common task" />
+            </SelectTrigger>
+            <SelectContent>
+              {TASK_TEMPLATES.map((t) => (
+                <SelectItem key={t.value} value={t.value}>
+                  {t.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
       <div className="grid gap-2">
-        <Label htmlFor="task-title">Task</Label>
+        <Label htmlFor="task-title">Task title</Label>
         <Input
           id="task-title"
           value={values.title}
@@ -186,8 +225,66 @@ function TaskForm({
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-2">
+      <div className="grid gap-2">
+        <Label htmlFor="task-notes">
+          Task information <span className="font-normal text-muted-foreground">(optional)</span>
+        </Label>
+        <Textarea
+          id="task-notes"
+          value={values.notes ?? ""}
+          onChange={(e) => update("notes", e.target.value)}
+          placeholder="What needs to happen, contacts, file locations"
+          rows={3}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid min-w-0 gap-2">
+          <Label htmlFor="task-sponsor">Sponsor</Label>
+          <Select
+            value={values.sponsorId ?? NONE}
+            items={[{ value: NONE, label: "No sponsor" }, ...sponsors.map((s) => ({ value: s.id, label: s.name }))]}
+            onValueChange={(v) => update("sponsorId", v === NONE ? undefined : v)}
+          >
+            <SelectTrigger id="task-sponsor" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE}>No sponsor</SelectItem>
+              {sponsors.map((sponsor) => (
+                <SelectItem key={sponsor.id} value={sponsor.id}>
+                  {sponsor.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid min-w-0 gap-2">
+          <Label htmlFor="task-event">Event</Label>
+          <Select
+            value={values.eventId ?? NONE}
+            items={[
+              { value: NONE, label: "No event" },
+              ...sortedEvents.map((e) => ({ value: e.id, label: `${e.name} (${formatShortDate(e.startDate)})` })),
+            ]}
+            onValueChange={(v) => update("eventId", v === NONE ? undefined : v)}
+          >
+            <SelectTrigger id="task-event" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE}>No event</SelectItem>
+              {sortedEvents.map((event) => (
+                <SelectItem key={event.id} value={event.id}>
+                  {event.name} ({formatShortDate(event.startDate)})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid min-w-0 gap-2">
           <Label htmlFor="task-due">Due date</Label>
           <Input
             id="task-due"
@@ -203,81 +300,9 @@ function TaskForm({
             </p>
           )}
         </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="task-assignee">Assigned to</Label>
-          <Select
-            value={values.assigneeId}
-            onValueChange={(v) => update("assigneeId", v)}
-          >
-            <SelectTrigger id="task-assignee">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {staff.map((person) => (
-                <SelectItem key={person.id} value={person.id}>
-                  {person.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
       </div>
 
-      <div className="grid gap-2">
-        <Label htmlFor="task-event">Event</Label>
-        <Select
-          value={values.eventId ?? NONE}
-          onValueChange={(v) => update("eventId", v === NONE ? undefined : v)}
-        >
-          <SelectTrigger id="task-event">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE}>No event</SelectItem>
-            {sortedEvents.map((event) => (
-              <SelectItem key={event.id} value={event.id}>
-                {event.name} ({formatShortDate(event.startDate)})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor="task-sponsor">Sponsor</Label>
-        <Select
-          value={values.sponsorId ?? NONE}
-          onValueChange={(v) =>
-            update("sponsorId", v === NONE ? undefined : v)
-          }
-        >
-          <SelectTrigger id="task-sponsor">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE}>No sponsor</SelectItem>
-            {sponsors.map((sponsor) => (
-              <SelectItem key={sponsor.id} value={sponsor.id}>
-                {sponsor.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor="task-notes">
-          Notes <span className="font-normal text-muted-foreground">(optional)</span>
-        </Label>
-        <Textarea
-          id="task-notes"
-          value={values.notes ?? ""}
-          onChange={(e) => update("notes", e.target.value)}
-          placeholder="Contract details, contacts, file locations"
-          rows={3}
-        />
-      </div>
+      <FormErrorSummary errors={errors} />
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>

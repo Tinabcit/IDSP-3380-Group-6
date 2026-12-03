@@ -13,4 +13,4 @@
 
 ## Findings
 
-Not yet collected. After interviews, add one section per participant (screener result, what frustrates them, what they use most, what would make them switch), then a "Key takeaways" list that feeds the next /phase. The Sept. 28 client ratings are in DISCOVERY.md.
+No formal interviews yet. The client's user testing of the event screens is summarized in the 2026-11-27 "Simpler event screens after client user testing" entry in DECISIONS.md. After interviews, add one section per participant (screener result, what frustrates them, what they use most, what would make them switch), then a "Key takeaways" list that feeds the next /phase. The Sept. 28 client ratings are in DISCOVERY.md.
