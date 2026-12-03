@@ -6,7 +6,7 @@
  */
 
 import { usePlannerData } from "@/components/app-shell/planner-provider";
-import { getTasksPerDay, getUploadedDocuments, taskCountLabel } from "@/lib/planner/dashboard";
+import { getTasksPerDay, getUploadedDocuments } from "@/lib/planner/dashboard";
 import { CardInfo } from "./cardInfo";
 import { UpcomingDueDates } from "./upcoming-due-dates";
 import { UploadedDocuments } from "./UploadedDocument";
@@ -15,10 +15,7 @@ import { DashboardHeader } from "./dashboard-header";
 
 export function DashboardPage() {
   const data = usePlannerData();
-  const days = getTasksPerDay(data.tasks, data.today).map((d) => ({
-    date: d.date,
-    label: taskCountLabel(d.count),
-  }));
+  const days = getTasksPerDay(data.tasks, data.today);
   const docs = getUploadedDocuments(data.contracts);
   return (
     <div className="flex flex-col gap-4">
@@ -31,7 +28,7 @@ export function DashboardPage() {
         <CardInfo headingText="Events" numberInfo={data.events.length} />
         <CardInfo headingText="Sponsors" numberInfo={data.sponsors.length} />
       </div>
-      <DueDates days={days} caption="Tasks per day" emptyLabel="No tasks" />
+      <DueDates days={days} />
       <UploadedDocuments docs={docs} />
       <UpcomingDueDates />
     </div>
