@@ -254,17 +254,6 @@
   opacity: 0.8;
 }
 
-/* ---------- Due this week ---------- */
-
-.lp-week {
-  background: hsl(var(--background));
-  border-top: 1px solid hsl(var(--border));
-}
-
-.lp-week__strip {
-  margin-top: 48px;
-}
-
 /* ---------- USP: demo steps ---------- */
 
 .lp-steps {
@@ -314,9 +303,16 @@
   font-weight: 700;
 }
 
-.lp-step__clip-label {
-  font-size: 0.8rem;
-  opacity: 0.75;
+.lp-step__clip {
+  overflow: hidden;
+  padding: 0;
+}
+
+.lp-step__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .lp-step__solves {

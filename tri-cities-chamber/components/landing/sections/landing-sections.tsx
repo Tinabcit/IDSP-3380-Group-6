@@ -3,8 +3,6 @@
 import type { ReactNode } from "react";
 import { MotionConfig, motion } from "framer-motion";
 
-import { DueDates, type DueDay } from "@/components/dashboard/duedates";
-
 import "./landing-sections.css";
 
 /*
@@ -41,35 +39,24 @@ const STEPS = [
     id: "upload",
     solves: "Takes too long",
     title: "Upload the contract",
+    video: "/Demo1.mov",
     body: "Drop in a PDF or Word file. Tu-Do fills in the partner, event, amount and payment schedule for you to check.",
   },
   {
     id: "tasks",
     solves: "Too much to track",
     title: "Contract Details become tasks",
+    video: "/Demo2.mov",
     body: "Every unpaid payment turns into a task on the calendar, automatically.",
   },
   {
     id: "stay",
     solves: "Things get forgotten",
     title: "Nothing slips past",
+    video: "/Demo3.mov",
     body: "Tick a deliverable on the contract and its task ticks too. Renewal dates show up as reminders, and every change is logged.",
   },
 ] as const;
-
-/**
- * Sample week for the "due this week" section. Edit freely: one entry per day,
- * leave `label` out on a day with nothing due. Dates are ISO ("YYYY-MM-DD").
- */
-const DUE_THIS_WEEK: DueDay[] = [
-  { date: "2026-12-07", label: "Deposit due" },
-  { date: "2026-12-08" },
-  { date: "2026-12-09", label: "Send logo files" },
-  { date: "2026-12-10" },
-  { date: "2026-12-11", label: "Balance due" },
-  { date: "2026-12-12" },
-  { date: "2026-12-13", label: "Renewal reminder" },
-];
 
 const FAQS = [
   {
@@ -198,10 +185,22 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
             {STEPS.map((s, i) => (
               <li key={s.id} className="lp-steps__item">
                 <Reveal className="lp-step" delay={i * 0.1}>
-                  <div className="lp-step__clip" aria-hidden="true">
-                    <span className="lp-step__number">{i + 1}</span>
-                    <span className="lp-step__clip-label">
-                      [PLACEHOLDER] Demo clip
+                  <div className="lp-step__clip">
+                    {/* Short silent screen recording of this step, looping. */}
+                    <video
+                      className="lp-step__video"
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-label={`Demo: ${s.title}`}
+                    >
+                      {/* The .mov files are H.264, so the mp4 type lets Chrome play them too. */}
+                      <source src={s.video} type="video/mp4" />
+                    </video>
+                    <span className="lp-step__number" aria-hidden="true">
+                      {i + 1}
                     </span>
                   </div>
                   <p className="lp-step__solves">Fixes: {s.solves}</p>
@@ -211,24 +210,6 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      {/* Due this week: the dashboard's due dates strip with sample data */}
-      <section className="lp-week" aria-labelledby="lp-week-title">
-        <div className="lp-section__inner">
-          <p className="lp-section__kicker">Got something due this week?</p>
-          <h2 id="lp-week-title" className="lp-section__title">
-            Everything that&apos;s due this week is on one page.
-          </h2>
-          <Reveal className="lp-week__strip">
-            <DueDates
-              days={DUE_THIS_WEEK}
-              title="This week"
-              caption="What's due each day"
-              columnsClassName="grid-cols-4 sm:grid-cols-7"
-            />
-          </Reveal>
         </div>
       </section>
 

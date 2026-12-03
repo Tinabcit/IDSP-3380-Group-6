@@ -42,12 +42,6 @@ export function getTasksPerDay(tasks: Task[], start: ISODate, days = 10): TasksO
   });
 }
 
-/** The label under a day in the due dates strip ("1 task", "3 tasks"), or undefined when nothing is due. */
-export function taskCountLabel(count: number): string | undefined {
-  if (count === 0) return undefined;
-  return `${count} ${count === 1 ? "task" : "tasks"}`;
-}
-
 /**
  * Every open task due today or later, however far away, earliest first.
  * "all" for event or sponsor means no filter.
