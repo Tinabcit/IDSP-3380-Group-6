@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ interface DayPanelProps {
   tasks: Task[];
   lookups: PlannerLookups;
   onAddTask: (date: ISODate) => void;
-  onAddEvent: (date: ISODate) => void;
+  onOpenDetails: (date: ISODate) => void;
   onEditEvent: (event: ChamberEvent) => void;
   onDeleteEvent: (id: string) => void;
   onToggle: (id: string) => void;
@@ -51,7 +51,7 @@ export function DayPanel({
   tasks,
   lookups,
   onAddTask,
-  onAddEvent,
+  onOpenDetails,
   onEditEvent,
   onDeleteEvent,
   onToggle,
@@ -75,16 +75,9 @@ export function DayPanel({
               : `${tasks.length} task${tasks.length > 1 ? "s" : ""}, ${done} done.`}
           </p>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="outline" onClick={() => onAddEvent(date)}>
-            <Plus />
-            Add event
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => onAddTask(date)}>
-            <Plus />
-            Add task
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={() => onOpenDetails(date)}>
+          <CalendarDays aria-hidden /> Day details
+        </Button>
       </div>
 
       {events.length === 0 && (
@@ -94,7 +87,6 @@ export function DayPanel({
       {events.length > 0 && (
         <ul aria-label="Events" className="grid gap-2">
           {events.map((event) => {
-            const pillar = lookups.pillarsById.get(event.pillarId);
             return (
               <li
                 key={event.id}
@@ -123,7 +115,6 @@ export function DayPanel({
                         <Clock className="h-3.5 w-3.5" aria-hidden />
                         {formatEventTime(event)}
                       </span>
-                      {pillar && <span>{pillar.name}</span>}
                       {event.location && (
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="h-3.5 w-3.5" aria-hidden />
@@ -145,11 +136,9 @@ export function DayPanel({
                       <Pencil />
                     </Button>
                     <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Delete ${event.name}`}>
+                      <AlertDialogTrigger render={<Button variant="ghost" size="icon" aria-label={`Delete ${event.name}`} />}>
                           <Trash2 />
-                        </Button>
-                      </AlertDialogTrigger>
+                        </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>Delete this event?</AlertDialogTitle>

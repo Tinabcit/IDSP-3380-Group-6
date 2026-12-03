@@ -13,7 +13,7 @@ import {
 import { hasActiveFilters } from "@/lib/planner/selectors";
 import {
   EMPTY_FILTERS,
-  type Pillar,
+  type ChamberEvent,
   type PlannerFilters,
   type Sponsor,
 } from "@/lib/planner/types";
@@ -25,22 +25,27 @@ const ALL = "all";
 /** The information FilterBar needs. */
 interface FilterBarProps {
   filters: PlannerFilters;
-  pillars: Pillar[];
   sponsors: Sponsor[];
+  /** Pass events to show the "All events" dropdown (the calendar does). */
+  events?: ChamberEvent[];
+  /** Set to false to hide the "Signature events" button (the calendar does). */
+  showSignature?: boolean;
   onChange: (filters: PlannerFilters) => void;
   label?: string;
 }
 
 /**
- * The row of filters: a "Signature events" button, a pillar dropdown, a sponsor
- * dropdown and a "Clear filters" button. It does not remember the filters itself;
- * the parent passes them in and gets told when they change.
- * Used on the calendar page and the contracts page.
+ * The row of filters: a "Signature events" button (unless `showSignature` is
+ * false), a sponsor dropdown, an event dropdown (only when `events` is passed)
+ * and a "Clear filters" button. It does not remember the filters itself; the
+ * parent passes them in and gets told when they change.
+ * Used on the calendar, contracts and events pages.
  */
 export function FilterBar({
   filters,
-  pillars,
   sponsors,
+  events,
+  showSignature = true,
   onChange,
   label = "Filter calendar",
 }: FilterBarProps) {
@@ -52,50 +57,31 @@ export function FilterBar({
       aria-label={label}
       className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
     >
-      <Button
-        variant="outline"
-        size="sm"
-        aria-pressed={filters.signatureOnly}
-        onClick={() =>
-          onChange({ ...filters, signatureOnly: !filters.signatureOnly })
-        }
-        className={cn(
-          "shrink-0",
-          filters.signatureOnly &&
-            "border-signature bg-signature-soft text-signature-foreground hover:bg-signature-soft"
-        )}
-      >
-        <Star className={cn(filters.signatureOnly && "fill-current")} />
-        Signature events
-      </Button>
-
-      <Select
-        value={filters.pillarId ?? ALL}
-        onValueChange={(v) =>
-          onChange({ ...filters, pillarId: v === ALL ? null : v })
-        }
-      >
-        <SelectTrigger
-          aria-label="Pillar"
+      {showSignature && (
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={filters.signatureOnly}
+          onClick={() =>
+            onChange({ ...filters, signatureOnly: !filters.signatureOnly })
+          }
           className={cn(
-            "h-9 w-auto shrink-0 gap-2",
-            filters.pillarId && "border-primary"
+            "shrink-0",
+            filters.signatureOnly &&
+              "border-signature bg-signature-soft text-signature-foreground hover:bg-signature-soft",
           )}
         >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>All pillars</SelectItem>
-          {pillars.map((p) => (
-            <SelectItem key={p.id} value={p.id}>
-              {p.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+          <Star className={cn(filters.signatureOnly && "fill-current")} />
+          Signature events
+        </Button>
+      )}
 
       <Select
         value={filters.sponsorId ?? ALL}
+        items={[
+          { value: ALL, label: "All sponsors" },
+          ...sponsors.map((s) => ({ value: s.id, label: s.name })),
+        ]}
         onValueChange={(v) =>
           onChange({ ...filters, sponsorId: v === ALL ? null : v })
         }
@@ -104,7 +90,7 @@ export function FilterBar({
           aria-label="Sponsor"
           className={cn(
             "h-9 w-auto shrink-0 gap-2",
-            filters.sponsorId && "border-primary"
+            filters.sponsorId && "border-primary",
           )}
         >
           <SelectValue />
@@ -118,6 +104,37 @@ export function FilterBar({
           ))}
         </SelectContent>
       </Select>
+
+      {events && (
+        <Select
+          value={filters.eventId ?? ALL}
+          items={[
+            { value: ALL, label: "All events" },
+            ...events.map((e) => ({ value: e.id, label: e.name })),
+          ]}
+          onValueChange={(v) =>
+            onChange({ ...filters, eventId: v === ALL ? null : v })
+          }
+        >
+          <SelectTrigger
+            aria-label="Event"
+            className={cn(
+              "h-9 w-auto shrink-0 gap-2",
+              filters.eventId && "border-primary",
+            )}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All events</SelectItem>
+            {events.map((e) => (
+              <SelectItem key={e.id} value={e.id}>
+                {e.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
       {active && (
         <Button
