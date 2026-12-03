@@ -309,3 +309,11 @@ Context: The project is being handed over to the client. docs/ held design mocku
 Decision: All images in docs/ and docs/bugs/ were deleted. Older entries above still name mockup files such as docs/AvatarIcon.png and docs/EventPage.png; those names are kept as history, but the files are no longer in the repository. IMPLEMENTATION_PLAN.md now says "from the design mockup" instead of showing the images.
 
 Alternatives considered: Keeping the mockups in docs/ (rejected: internal design material, not part of the delivered product).
+
+## 2026-12-03 — dev is synced from main automatically
+
+Context: dev kept showing as commits ahead of or behind main even when the code was identical. Sync PRs between the two were squash-merged, which gives the same changes a different commit, and many PRs went straight to main without reaching dev. With the team growing from 3 to about 50 developers, keeping the branches in step by hand will not hold.
+
+Decision: .github/workflows/sync-dev.yml runs after every push to main. It fast-forwards dev to main when dev has nothing of its own, otherwise merges main into dev with a merge commit. On a conflict it opens a main -> dev PR, and that PR must be merged with a merge commit, not a squash. Release PRs from dev into main are also merged with a merge commit. Feature PRs can still be squashed.
+
+Alternatives considered: Syncing by hand after each release (rejected: easy to forget and it was being squashed). Force-resetting dev to main (rejected: rewrites history other people's branches are based on).
