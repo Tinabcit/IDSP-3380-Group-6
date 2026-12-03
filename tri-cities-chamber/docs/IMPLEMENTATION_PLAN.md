@@ -64,7 +64,6 @@ Branch: feature/calendar-events
 Branch: feature/homepage
 
 - [x] cd into tri-cities-chamber
-- [x] ![HomePage](<Screenshot 2026-10-20 152402.png>)
 - [x] From above image recreate/or make the homepage: one component (components/home/home-page.tsx), helpers in lib/planner/home.ts with tests, calendar moved to /calendar
 
 ## Phase 8 - Sponsor pop up
@@ -73,7 +72,6 @@ Branch: feature/sponsorPopUp
 
 - Copy the main branch and make the above branch
 - [x] cd into tri-cities-chamber
-- [x] ![SponsorPopUp](sponsorPopUp.png)
 - [x] From above image recreate/make the sponsorPopUp, use ShadCN, look at the whole strucutre right now and determine where the sponsor should be implemnented at. Built as components/partners/sponsor-form-dialog.tsx, opened from /partners (New sponsor, Edit); helpers and tests in lib/planner/sponsors.ts
 
 ## Phase 9 - Landing Page
@@ -81,7 +79,6 @@ Branch: feature/sponsorPopUp
 Branch: feature/landingPage
 
 - [x] cd into tri-cities-chamber
-- [x] ![LandingPage](landingPage.png)
 - [x] From above image make the landing page at "/": Tu Du header, Sign Up, Login, Theme menu (Default/Light/Dark, shadcn DropdownMenu), hero with "Start now". Home page moves to /home; app pages move into the (app) route group
 - [x] Theme helpers with tests in lib/theme.ts; dark colours in globals.css; saved theme applied before paint
 - [x] Google sign-in with Auth.js (Sign Up and Login run the same flow), signed-out visitors of app pages redirected to "/" by proxy.ts, .env.example added
@@ -92,10 +89,6 @@ Branch: feature/landingPage
 Branch: feautre/AddEvents
 
 - [x] cd into tri-cities-chamber
-- [x] ![Event1](Events/01Event.png)
-- [x] ![Event2](Events/02Event.png)
-- [x] ![Event03](Events/03Event.png)
-- [x] ![Event04](Events/04Event.png)
 - [x] Add the Add Event in the sidebar
 - [x] Fix the calendar section, shows duplicates of Add event and task
 - [x] There should be an error if nothing is inputted, all fields are required.
@@ -108,7 +101,6 @@ Branch: feautre/AddEvents
 Branch: feature/AvatarIconSideBar
 
 - [x] cd intro tri-cities-chamber
-- [x] ![AvatarIcon](AvatarIcon.png)
 - [x] After viewing the above, implement it using ShadCN component.
 - [x] When you implement that, when user signs in via the google stuff put there name in it, so its not hardcoded, if they are not signed in through that and just viewing the page, just show it as Unknown user with unknown@....
 
@@ -117,7 +109,6 @@ Branch: feature/AvatarIconSideBar
 Branch: feature/CalenderDayDetails
 
 - [x] cd into tri-cities-chamber
-- [x] ![CalenderDay](CalendarDayDetailsPop-up.png)
 - [x] Implement in the Calender section
 - [x] Times should be shown by local users timezone.
 
