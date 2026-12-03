@@ -1,0 +1,53 @@
+# Keeps dev level with main. Runs after every push to main (merged PRs included).
+# Fast-forwards dev when it has nothing of its own, otherwise merges main into dev
+# with a merge commit. On a conflict it opens a main -> dev PR for a human to resolve.
+name: Sync main into dev
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-dev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge main into dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout dev
+
+          if git merge-base --is-ancestor origin/main dev; then
+            echo "dev already contains main"
+          elif git merge --ff-only origin/main; then
+            echo "Fast-forwarded dev to main"
+          elif git merge --no-ff origin/main -m "Sync main into dev"; then
+            echo "Merged main into dev"
+          else
+            git merge --abort
+            if gh pr list --base dev --head main --state open --json number --jq 'length' | grep -q '^0$'; then
+              gh pr create --base dev --head main \
+                --title "Sync main into dev (conflicts)" \
+                --body "The automatic sync hit merge conflicts. Resolve them and merge with a merge commit, not a squash."
+            fi
+            echo "::error::main and dev conflict; opened a main -> dev PR to resolve by hand"
+            exit 1
+          fi
+
+          git push origin dev
