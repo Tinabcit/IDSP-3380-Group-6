@@ -301,3 +301,11 @@ Context: The comp-ticket reader only understood the Chamber's own proposal layou
 Decision: findCompTickets now reads (1) lists, opened by a ticket line with a count or "(2 each)" and ending in ":", with month items, plain "-" items or "Nx/year" items; and (2) sentences anywhere, with the count before the ticket words ("four (4) complimentary tickets", "6 comp tickets", "a pair of tickets", "2 VIP passes"), plus "admission for two (2) guests", "a table of eight" (8 seats) and "a golf foursome" (4 entries). The event is the words after to / for / at (skipping people such as "for the Sponsor"), a name before a colon, the numbered section, or the contract's own event. Lines are joined only when the next line starts with a lowercase letter, so table price columns are not read as part of an event name. Tickets whose event matches an event already in the app use that event's name and date. If the contract mentions complimentary tickets but none can be counted, the New contract form warns staff to check by hand (ticketsNeedCheck).
 
 Consequences: Pattern rules still cannot understand every wording; the warning covers the rest.
+
+## 2026-12-03 — Design mockups and bug screenshots removed from docs before handover
+
+Context: The project is being handed over to the client. docs/ held design mockups (most of them local only, never committed) and bug screenshots that were not meant to ship.
+
+Decision: All images in docs/ and docs/bugs/ were deleted. Older entries above still name mockup files such as docs/AvatarIcon.png and docs/EventPage.png; those names are kept as history, but the files are no longer in the repository. IMPLEMENTATION_PLAN.md now says "from the design mockup" instead of showing the images.
+
+Alternatives considered: Keeping the mockups in docs/ (rejected: internal design material, not part of the delivered product).
