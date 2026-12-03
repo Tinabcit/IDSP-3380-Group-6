@@ -1,9 +1,7 @@
 import type {
   ActivityLog,
-  AgreementDeliverable,
   AgreementPayment,
   Event,
-  EventCompTicket as EventCompTicketRow,
   Pillar as PillarRow,
   Profile,
   Sponsor as SponsorRow,
@@ -21,15 +19,13 @@ import type {
   Contract,
   ContractStatus,
   EventCategory,
-  EventCompTicket,
-  EventPriority,
-  EventReminder,
   ISODate,
   Pillar,
   Sponsor,
   SponsorLevel,
   StaffMember,
   Task,
+  TaskPriority,
 } from "@/lib/planner/types";
 
 /**
@@ -98,24 +94,18 @@ function fromDbNumber(value: { toString(): string } | number): number {
 
 // --- Allowed values ------------------------------------------------------------
 
-const EVENT_CATEGORIES: readonly EventCategory[] = ["networking", "workshop", "meeting", "fundraiser", "other"];
+const EVENT_CATEGORIES: readonly EventCategory[] = ["signature", "series", "oneOff"];
 const SPONSOR_LEVELS: readonly SponsorLevel[] = ["platinum", "gold", "silver", "bronze"];
-const EVENT_REMINDERS: readonly EventReminder[] = ["day-before", "week-before", "on-date"];
-const EVENT_PRIORITIES: readonly EventPriority[] = [1, 2, 3, 4, 5, 6];
+const TASK_PRIORITIES: readonly TaskPriority[] = ["low", "medium", "high"];
 
 /** Turns an empty array column into a missing field (the app leaves empty lists out). */
 function list<T>(value: T[]): T[] | undefined {
   return value.length > 0 ? value : undefined;
 }
 
-/** Keeps a priority the app knows (1 to 6); anything else counts as none. */
-function toEventPriority(value: number | null): EventPriority | undefined {
-  return EVENT_PRIORITIES.find((p) => p === value);
-}
-
-/** Keeps only the reminder values the app knows. */
-function toEventReminders(value: string[]): EventReminder[] {
-  return value.filter((r): r is EventReminder => (EVENT_REMINDERS as readonly string[]).includes(r));
+/** Keeps a task priority the app knows (low, medium, high); anything else counts as not set. */
+function toTaskPriority(value: string | null): TaskPriority | undefined {
+  return TASK_PRIORITIES.find((p) => p === value);
 }
 
 /** Reads a comp ticket status ("Draft" or "Issued"; anything else counts as a draft). */
@@ -123,7 +113,10 @@ function toTicketStatus(value: string): "Draft" | "Issued" {
   return value === "Issued" ? "Issued" : "Draft";
 }
 
-/** Keeps a category the app knows; anything else counts as missing ("other"). */
+/**
+ * Keeps an event type the app knows; anything else counts as missing (the app
+ * then reads it as one-off, or signature when isSignature is set).
+ */
 function toEventCategory(value: string | null): EventCategory | undefined {
   return EVENT_CATEGORIES.find((c) => c === value);
 }
@@ -156,23 +149,8 @@ export function toStaffMember(row: Profile): StaffMember {
   return { id: row.id, name, initials: getInitials(name) };
 }
 
-/** An event comp ticket row as the app's EventCompTicket. */
-export function toEventCompTicket(row: EventCompTicketRow): EventCompTicket {
-  return {
-    id: row.id,
-    recipient: row.recipient,
-    ticketType: row.ticketType,
-    quantity: row.quantity,
-    status: toTicketStatus(row.status),
-  };
-}
-
-/**
- * An event row (with its comp ticket rows) as the app's ChamberEvent (no pillar
- * becomes ""). Comp tickets are optional so callers that load only the event
- * row still work.
- */
-export function toChamberEvent(row: Event & { compTickets?: EventCompTicketRow[] }): ChamberEvent {
+/** An event row as the app's ChamberEvent (no pillar becomes ""). */
+export function toChamberEvent(row: Event): ChamberEvent {
   return {
     id: row.id,
     name: row.name,
@@ -192,16 +170,6 @@ export function toChamberEvent(row: Event & { compTickets?: EventCompTicketRow[]
     fileName: opt(row.fileName),
     attendees: opt(row.attendees),
     sponsorNames: list(row.sponsorNames),
-    picture: opt(row.picture),
-    deadline: fromDbDateOpt(row.deadline),
-    priority: toEventPriority(row.priority),
-    labels: list(row.labels),
-    reminders: list(toEventReminders(row.reminders)),
-    guests: list(row.guests),
-    tickets: list(row.tickets),
-    compTickets: list(
-      [...(row.compTickets ?? [])].sort((a, b) => a.position - b.position).map(toEventCompTicket)
-    ),
   };
 }
 
@@ -223,10 +191,8 @@ export function toSponsor(row: SponsorRow & { todos: SponsorTodoRow[] }): Sponso
   };
 }
 
-/** An agreement row (with payments and deliverables) as the app's Contract. */
-export function toContract(
-  row: SponsorAgreement & { payments: AgreementPayment[]; deliverables: AgreementDeliverable[] }
-): Contract {
+/** An agreement row (with its payments) as the app's Contract. */
+export function toContract(row: SponsorAgreement & { payments: AgreementPayment[] }): Contract {
   const hasSummary =
     row.summaryOverview !== null || row.summaryKeyTerms.length > 0 || row.summaryWatchouts.length > 0;
   return {
@@ -249,9 +215,6 @@ export function toContract(
         amount: fromDbNumber(p.amount),
         paid: p.paid,
       })),
-    deliverables: [...row.deliverables]
-      .sort((a, b) => a.position - b.position)
-      .map((d) => ({ id: d.id, label: d.label, dueDate: fromDbDate(d.dueDate), done: d.done })),
     summary: hasSummary
       ? {
           overview: row.summaryOverview ?? "",
@@ -264,7 +227,7 @@ export function toContract(
   };
 }
 
-/** A task row as the app's Task (its payment or deliverable becomes contractItemId). */
+/** A task row as the app's Task (its payment becomes contractItemId). */
 export function toTask(row: TaskRow): Task {
   return {
     id: row.id,
@@ -275,8 +238,9 @@ export function toTask(row: TaskRow): Task {
     eventId: opt(row.eventId),
     sponsorId: opt(row.sponsorId),
     contractId: opt(row.agreementId),
-    contractItemId: opt(row.paymentId ?? row.deliverableId),
+    contractItemId: opt(row.paymentId),
     notes: opt(row.notes),
+    priority: toTaskPriority(row.priority),
     startTime: fromDbTime(row.startTime),
     endTime: fromDbTime(row.endTime),
     createdAt: row.createdAt.toISOString(),
@@ -316,34 +280,13 @@ export function eventData(event: Omit<ChamberEvent, "id">) {
     fileName: orNull(event.fileName),
     attendees: event.attendees ?? null,
     sponsorNames: event.sponsorNames ?? [],
-    picture: orNull(event.picture),
-    deadline: toDbDateOpt(event.deadline),
-    priority: event.priority ?? null,
-    labels: event.labels ?? [],
-    reminders: event.reminders ?? [],
-    guests: event.guests ?? [],
-    tickets: event.tickets ?? [],
   };
-}
-
-/** The event_comp_tickets rows for an event, in list order. */
-export function eventCompTicketRows(eventId: string, event: Omit<ChamberEvent, "id">) {
-  return (event.compTickets ?? []).map((ticket, position) => ({
-    id: ticket.id,
-    eventId,
-    recipient: ticket.recipient,
-    ticketType: ticket.ticketType,
-    quantity: ticket.quantity,
-    status: ticket.status,
-    position,
-  }));
 }
 
 /** A Partners page comp ticket row as the dialog's CompTicket. */
 export function toSponsorCompTicket(row: SponsorCompTicketRow): CompTicket {
   return {
     id: row.id,
-    recipient: row.recipient,
     sponsorName: row.sponsorName,
     quantity: row.quantity,
     ticketType: row.ticketType,
@@ -363,7 +306,6 @@ export function sponsorCompTicketData(ticket: CompTicket, sponsorId: string | nu
     id: ticket.id,
     sponsorName: ticket.sponsorName,
     sponsorId,
-    recipient: ticket.recipient,
     quantity: ticket.quantity,
     ticketType: ticket.ticketType,
     eventName: ticket.eventName,
@@ -431,15 +373,12 @@ export function sponsorTodoRows(sponsorId: string, sponsor: Omit<Sponsor, "id">)
 }
 
 /**
- * The task columns the app sets. The payment or deliverable a task mirrors is
- * one id in the app (contractItemId) but two columns in the table, so the
- * caller says which kind it is.
+ * The task columns the app sets. The payment a task mirrors (contractItemId)
+ * is saved in payment_id; the caller says whether that id really is a saved
+ * payment. Contracts no longer have deliverables, so deliverable_id is cleared.
  */
-export function taskData(
-  task: Omit<Task, "id" | "createdAt" | "completed">,
-  itemKind: "payment" | "deliverable" | null
-) {
-  const itemId = uuidOrNull(task.contractItemId);
+export function taskData(task: Omit<Task, "id" | "createdAt" | "completed">, isPayment: boolean) {
+  const itemId = isPayment ? uuidOrNull(task.contractItemId) : null;
   return {
     title: task.title,
     dueDate: toDbDate(task.dueDate),
@@ -449,13 +388,14 @@ export function taskData(
     eventId: uuidOrNull(task.eventId),
     sponsorId: uuidOrNull(task.sponsorId),
     agreementId: uuidOrNull(task.contractId),
-    paymentId: itemKind === "payment" ? itemId : null,
-    deliverableId: itemKind === "deliverable" ? itemId : null,
+    paymentId: itemId,
+    deliverableId: null,
     notes: orNull(task.notes),
+    priority: task.priority ?? null,
   };
 }
 
-/** The agreement columns for a new contract (payments and deliverables are saved separately). */
+/** The agreement columns for a new contract (payments are saved separately). */
 export function contractData(contract: Contract) {
   return {
     id: contract.id,

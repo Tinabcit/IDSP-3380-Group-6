@@ -16,7 +16,6 @@ import type {
 
 import {
   contractData,
-  eventCompTicketRows,
   eventData,
   profileSettingsData,
   sponsorCompTicketData,
@@ -102,13 +101,13 @@ export async function loadPlannerSnapshot(db: Db, person: SessionPerson): Promis
   const [pillars, profiles, events, tasks, sponsors, agreements, activity] = await Promise.all([
     db.pillar.findMany({ orderBy: [{ createdAt: "asc" }, { name: "asc" }] }),
     db.profile.findMany({ orderBy: [{ fullName: "asc" }, { email: "asc" }] }),
-    db.event.findMany({ orderBy: { createdAt: "asc" }, include: { compTickets: true } }),
+    db.event.findMany({ orderBy: { createdAt: "asc" } }),
     db.task.findMany({ orderBy: { createdAt: "asc" } }),
     db.sponsor.findMany({ orderBy: { createdAt: "asc" }, include: { todos: true } }),
     // Newest first, like the browser version (new contracts went to the top).
     db.sponsorAgreement.findMany({
       orderBy: { createdAt: "desc" },
-      include: { payments: true, deliverables: true },
+      include: { payments: true },
     }),
     db.activityLog.findMany({ orderBy: { at: "desc" }, take: ACTIVITY_LIMIT }),
   ]);
@@ -146,12 +145,10 @@ async function logActivity(tx: Tx, entry: ActivityEntry | undefined, actorId: st
   });
 }
 
-/** Works out whether an id belongs to a payment, a deliverable, or neither. */
-async function itemKind(tx: Tx, itemId: string | undefined): Promise<"payment" | "deliverable" | null> {
-  if (!isUuid(itemId)) return null;
-  if ((await tx.agreementPayment.count({ where: { id: itemId } })) > 0) return "payment";
-  if ((await tx.agreementDeliverable.count({ where: { id: itemId } })) > 0) return "deliverable";
-  return null;
+/** True when an id belongs to a saved contract payment. */
+async function isPayment(tx: Tx, itemId: string | undefined): Promise<boolean> {
+  if (!isUuid(itemId)) return false;
+  return (await tx.agreementPayment.count({ where: { id: itemId } })) > 0;
 }
 
 // --- Tasks ---------------------------------------------------------------------
@@ -165,7 +162,7 @@ export async function createTask(db: Db, actorId: string, task: Task, entry?: Ac
         id: task.id,
         completed: task.completed,
         createdAt: new Date(task.createdAt),
-        ...taskData(task, await itemKind(tx, task.contractItemId)),
+        ...taskData(task, await isPayment(tx, task.contractItemId)),
       },
     });
     await logActivity(tx, entry, actorId);
@@ -176,12 +173,12 @@ export async function createTask(db: Db, actorId: string, task: Task, entry?: Ac
 export async function updateTask(db: Db, actorId: string, id: string, input: TaskInput, entry?: ActivityEntry) {
   assertUuid(id, "task");
   await db.$transaction(async (tx) => {
-    await tx.task.update({ where: { id }, data: taskData(input, await itemKind(tx, input.contractItemId)) });
+    await tx.task.update({ where: { id }, data: taskData(input, await isPayment(tx, input.contractItemId)) });
     await logActivity(tx, entry, actorId);
   });
 }
 
-/** Ticks or unticks a task, and the payment or deliverable it mirrors (if any). */
+/** Ticks or unticks a task, and the payment it mirrors (if any). */
 export async function setTaskCompleted(
   db: Db,
   actorId: string,
@@ -194,9 +191,6 @@ export async function setTaskCompleted(
     const task = await tx.task.update({ where: { id }, data: { completed } });
     if (task.agreementId && task.paymentId) {
       await tx.agreementPayment.update({ where: { id: task.paymentId }, data: { paid: completed } });
-    }
-    if (task.agreementId && task.deliverableId) {
-      await tx.agreementDeliverable.update({ where: { id: task.deliverableId }, data: { done: completed } });
     }
     await logActivity(tx, entry, actorId);
   });
@@ -218,18 +212,15 @@ export async function createEvent(db: Db, actorId: string, event: ChamberEvent, 
   assertUuid(event.id, "event");
   await db.$transaction(async (tx) => {
     await tx.event.create({ data: { id: event.id, status: "planning", ...eventData(event) } });
-    await tx.eventCompTicket.createMany({ data: eventCompTicketRows(event.id, event) });
     await logActivity(tx, entry, actorId);
   });
 }
 
-/** Saves the edited fields of an event and replaces its comp ticket list. */
+/** Saves the edited fields of an event. */
 export async function updateEvent(db: Db, actorId: string, id: string, input: EventInput, entry?: ActivityEntry) {
   assertUuid(id, "event");
   await db.$transaction(async (tx) => {
     await tx.event.update({ where: { id }, data: eventData(input) });
-    await tx.eventCompTicket.deleteMany({ where: { eventId: id } });
-    await tx.eventCompTicket.createMany({ data: eventCompTicketRows(id, input) });
     await logActivity(tx, entry, actorId);
   });
 }
@@ -277,7 +268,7 @@ export async function updateSponsor(db: Db, actorId: string, id: string, input: 
 
 // --- Contracts -----------------------------------------------------------------
 
-/** Saves a new contract with its payments, deliverables and the reminder tasks made from them. */
+/** Saves a new contract with its payments and the reminder tasks made from them. */
 export async function createContract(
   db: Db,
   actorId: string,
@@ -300,29 +291,19 @@ export async function createContract(
         position,
       })),
     });
-    await tx.agreementDeliverable.createMany({
-      data: contract.deliverables.map((d, position) => ({
-        id: d.id,
-        agreementId: contract.id,
-        label: d.label,
-        dueDate: toDbDate(d.dueDate),
-        done: d.done,
-        position,
-      })),
-    });
     await tx.task.createMany({
       data: tasks.map((task) => ({
         id: task.id,
         completed: task.completed,
         createdAt: new Date(task.createdAt),
-        ...taskData(task, task.contractItemId && paymentIds.has(task.contractItemId) ? "payment" : "deliverable"),
+        ...taskData(task, task.contractItemId !== undefined && paymentIds.has(task.contractItemId)),
       })),
     });
     await logActivity(tx, entry, actorId);
   });
 }
 
-/** Marks a payment as paid (or a deliverable as done) and ticks the tasks that mirror it. */
+/** Marks a payment as paid (or unpaid) and ticks the tasks that mirror it. */
 export async function setContractItemDone(
   db: Db,
   actorId: string,
@@ -335,11 +316,7 @@ export async function setContractItemDone(
   assertUuid(itemId, "item");
   await db.$transaction(async (tx) => {
     await tx.agreementPayment.updateMany({ where: { id: itemId, agreementId: contractId }, data: { paid: done } });
-    await tx.agreementDeliverable.updateMany({ where: { id: itemId, agreementId: contractId }, data: { done } });
-    await tx.task.updateMany({
-      where: { OR: [{ paymentId: itemId }, { deliverableId: itemId }] },
-      data: { completed: done },
-    });
+    await tx.task.updateMany({ where: { paymentId: itemId }, data: { completed: done } });
     await logActivity(tx, entry, actorId);
   });
 }
@@ -361,8 +338,10 @@ export async function setContractStatus(
 }
 
 /**
- * Deletes a contract with its payments, deliverables and the tasks made from
- * it. Old history lines are kept but no longer point at the contract.
+ * Deletes a contract with its payments and the tasks made from it. Old history
+ * lines are kept but no longer point at the contract. Deliverable rows saved
+ * before contracts dropped deliverables are removed too, so the delete is not
+ * blocked.
  */
 export async function deleteContract(db: Db, actorId: string, id: string, entry?: ActivityEntry) {
   assertUuid(id, "contract");

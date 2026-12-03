@@ -24,7 +24,7 @@ export function FilterSelect({
 }) {
   return (
     <Select value={value} onValueChange={onChange} items={options}>
-      <SelectTrigger aria-label={label} className="h-7 w-auto gap-2 px-2 text-xs">
+      <SelectTrigger aria-label={label} className="h-7 w-auto max-w-full gap-2 px-2 text-xs">
         {icon}
         <SelectValue />
       </SelectTrigger>

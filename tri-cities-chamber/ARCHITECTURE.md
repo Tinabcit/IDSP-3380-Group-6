@@ -13,7 +13,7 @@ Arrow `->` means "uses / shows". Every function also has a comment in its own fi
 | **Store** | The place where ALL the app data lives (`hooks/use-planner-store.ts`). |
 | **Provider** | Shares the store with every component (`planner-provider.tsx`). |
 | **Task** | A to-do item with a due date. |
-| **Contract** | A sponsorship deal. Has payments and deliverables. |
+| **Contract** | A sponsorship deal. Has payments. |
 | **Pillar** | A focus area of the chamber. Each event belongs to one. |
 
 ## 2. The 30-second version
@@ -88,7 +88,7 @@ app/layout.tsx
 
    "/contracts/:id"  ContractDetail . contract-detail.tsx
    ├─ ContractStatusBadge . (from contract-card.tsx)
-   ├─ Checklist ........... (same file; payments and deliverables)
+   ├─ Checklist ........... (same file; payments)
    └─ ActivityList
 
    "/events"  EventsPage ... components/events/events-page.tsx
@@ -185,20 +185,20 @@ Read as: *file -> files it uses*.
 
 ```text
 Contract  -> has many payments       (PaymentInstalment)
-          -> has many deliverables   (Deliverable)
           -> belongs to one Sponsor, and (optionally) one Event
 
 Task      -> belongs to one staff member (assignee)
           -> optionally linked to an Event, a Sponsor, a Contract
+          -> has an optional priority (low / medium / high)
 
 Event     -> belongs to one Pillar
-          -> has a category, optional start / end time and description
+          -> has a type (signature / series / oneOff), optional start / end time and description
 ```
 
-**Contracts and tasks stay in sync** (the code is in the reducer in `use-planner-store.ts`):
+**Contracts and tasks stay in sync** (the code is in the reducer in `hooks/planner-reducer.ts`; the database does the same in `lib/db/planner-repo.ts`):
 
-- Creating a contract creates a task for each unpaid payment and unfinished deliverable. That is how they show up on the calendar.
-- Ticking the task ticks the payment/deliverable, and the other way round.
+- Creating a contract creates a task for each unpaid payment. That is how they show up on the calendar.
+- Ticking the task ticks the payment, and the other way round.
 - Deleting a contract deletes its tasks.
 - Deleting an event (`deleteEvent`) keeps its tasks and contracts but clears their `eventId`. Editing one uses `updateEvent`.
 

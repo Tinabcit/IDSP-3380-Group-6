@@ -20,7 +20,7 @@ import type {
  * lib/db/actions.ts (see usePlannerStore below). The public API (addTask,
  * addContract, ...) is what the UI depends on, so components did not change.
  *
- * Contract payments and deliverables are mirrored as tasks (linked by
+ * Contract payments are mirrored as tasks (linked by
  * `contractItemId`) so they show up on the calendar and in reminders. Ticking
  * either side updates the other.
  */
@@ -86,8 +86,8 @@ function log(
 /**
  * The "reducer": one function that takes the current data plus an action and
  * returns the new data. All data changes happen here. Special cases:
- * - ticking a task made from a contract also ticks the payment/deliverable
- * - ticking a payment/deliverable also ticks its task
+ * - ticking a task made from a contract also ticks the payment
+ * - ticking a payment also ticks its task
  * - deleting a contract also deletes the tasks made from it
  */
 export function reducer(state: PlannerState, action: Action): PlannerState {
@@ -195,11 +195,10 @@ export function reducer(state: PlannerState, action: Action): PlannerState {
       const contract = state.contracts.find((c) => c.id === action.contractId);
       if (!contract) return state;
       const payment = contract.payments.find((p) => p.id === action.itemId);
-      const deliverable = contract.deliverables.find((d) => d.id === action.itemId);
-      const label = (payment ?? deliverable)?.label;
-      if (!label) return state;
-      const done = !(payment ? payment.paid : deliverable!.done);
-      const verb = payment ? (done ? "paid" : "unpaid") : done ? "done" : "not done";
+      if (!payment) return state;
+      const label = payment.label;
+      const done = !payment.paid;
+      const verb = done ? "paid" : "unpaid";
       return {
         ...state,
         contracts: state.contracts.map((c) =>
@@ -240,11 +239,10 @@ export function reducer(state: PlannerState, action: Action): PlannerState {
   }
 }
 
-/** Marks one payment as paid (or one deliverable as done) on a contract. */
+/** Marks one payment as paid (or unpaid) on a contract. */
 function setItemDone(contract: Contract, itemId: string, done: boolean): Contract {
   return {
     ...contract,
     payments: contract.payments.map((p) => (p.id === itemId ? { ...p, paid: done } : p)),
-    deliverables: contract.deliverables.map((d) => (d.id === itemId ? { ...d, done } : d)),
   };
 }

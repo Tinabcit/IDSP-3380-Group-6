@@ -17,7 +17,7 @@ npm run build
 
 ### Database setup (Supabase)
 
-1. In the Supabase SQL editor run `supabase/migrations/0001_match_app_fields.sql`, then `0002_event_extras_comp_tickets_profile_settings.sql` (both safe to run again).
+1. In the Supabase SQL editor run the files in `supabase/migrations/` in order: `0001_match_app_fields.sql`, `0002_event_extras_comp_tickets_profile_settings.sql`, then `0003_event_types_task_priority.sql` (all safe to run again).
 2. In Supabase open Connect > ORMs > Prisma and copy the two connection strings into `.env.local` as `DATABASE_URL` (pooled, port 6543) and `DIRECT_URL` (port 5432). Set both on Vercel too.
 3. `npm install` generates the Prisma client (`npm run db:generate` does it again after editing `prisma/schema.prisma`).
 4. Seed it:
@@ -39,19 +39,19 @@ Never commit `.env.local`. Without these values the app builds, but sign-in will
 
 ## What the client asked for, and where it is
 
-| Client need (rating)                          | In the MVP                                                                 |
-| --------------------------------------------- | -------------------------------------------------------------------------- |
-| Effortless contract entry (5)                 | `/contracts/new`: upload (simulated auto-fill) or short manual form; payments and deliverables become calendar reminders automatically |
-| Easy navigation for short-term interns (5)    | Four-item nav: bottom tab bar on phones, top bar on desktop; global "Signed in as" switcher |
-| Sorting by event, pillar or partner           | `/contracts`: group by event / pillar / partner, sort by next due, value, partner, title, plus search |
-| Signature event filter                        | Filter bar on Calendar, Contracts and Events                               |
-| Calendar and reminders (not more e-blasts)    | `/`: month calendar with a month / year picker, overdue / to-do markers, "Coming up" list, bell toasts for tasks due in 1-2 days, header bell for overdue           |
-| Events on the calendar                        | Add, edit and delete events (start / end time, description, category) from the Events page or the calendar day panel; deleting an event unlinks its tasks and contracts |
-| Contract reader / summarizer                  | Summary card on each contract. **Demo only**: composed from entered fields, labelled as such |
-| Trust and transparency (5)                    | History on every contract and "Recent changes" showing who changed what    |
-| Loss prevention (2-3)                         | "Download backup" (JSON) in the footer; delete needs confirmation          |
-| Phone, laptop and desktop                     | Mobile-first layout                                                        |
-| Reporting (1)                                 | Deliberately minimal: three totals on the Contracts page                   |
+| Client need (rating)                       | In the MVP                                                                                                                                                              |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Effortless contract entry (5)              | `/contracts/new`: upload (simulated auto-fill) or short manual form; payments and deliverables become calendar reminders automatically                                  |
+| Easy navigation for short-term interns (5) | Four-item nav: bottom tab bar on phones, top bar on desktop; global "Signed in as" switcher                                                                             |
+| Sorting by event, pillar or partner        | `/contracts`: group by event / pillar / partner, sort by next due, value, partner, title, plus search                                                                   |
+| Signature event filter                     | Filter bar on Calendar, Contracts and Events                                                                                                                            |
+| Calendar and reminders (not more e-blasts) | `/`: month calendar with a month / year picker, overdue / to-do markers, "Coming up" list, bell toasts for tasks due in 1-2 days, header bell for overdue               |
+| Events on the calendar                     | Add, edit and delete events (start / end time, description, category) from the Events page or the calendar day panel; deleting an event unlinks its tasks and contracts |
+| Contract reader / summarizer               | Summary card on each contract. **Demo only**: composed from entered fields, labelled as such                                                                            |
+| Trust and transparency (5)                 | History on every contract and "Recent changes" showing who changed what                                                                                                 |
+| Loss prevention (2-3)                      | "Download backup" (JSON) in the footer; delete needs confirmation                                                                                                       |
+| Phone, laptop and desktop                  | Mobile-first layout                                                                                                                                                     |
+| Reporting (1)                              | Deliberately minimal: three totals on the Contracts page                                                                                                                |
 
 Not built yet: real file storage, real AI reading, email or push notifications,
 contract comparison, real sign-in and permissions.

@@ -57,6 +57,7 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters({ ...EMPTY_FILTERS, signatureOnly: true })).toBe(true);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, pillarId: 'p1' })).toBe(true);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, sponsorId: 'sp1' })).toBe(true);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, eventId: 'e1' })).toBe(true);
   });
 });
 
@@ -73,6 +74,10 @@ describe('filterEvents', () => {
   it('filters by signature and by pillar', () => {
     expect(filterEvents(events, { ...EMPTY_FILTERS, signatureOnly: true }, []).map((e) => e.id)).toEqual(['e1']);
     expect(filterEvents(events, { ...EMPTY_FILTERS, pillarId: 'p2' }, []).map((e) => e.id)).toEqual(['e2']);
+  });
+
+  it('filters to one specific event', () => {
+    expect(filterEvents(events, { ...EMPTY_FILTERS, eventId: 'e2' }, []).map((e) => e.id)).toEqual(['e2']);
   });
 
   it('filters by sponsor only when a task links that sponsor to the event', () => {
@@ -99,6 +104,10 @@ describe('filterTasks', () => {
   it('hides tasks without an event when the signature or pillar filter is on', () => {
     expect(filterTasks(tasks, { ...EMPTY_FILTERS, signatureOnly: true }, eventsById).map((t) => t.id)).toEqual(['a']);
     expect(filterTasks(tasks, { ...EMPTY_FILTERS, pillarId: 'p2' }, eventsById).map((t) => t.id)).toEqual(['b']);
+  });
+
+  it('keeps only the tasks for one specific event', () => {
+    expect(filterTasks(tasks, { ...EMPTY_FILTERS, eventId: 'e1' }, eventsById).map((t) => t.id)).toEqual(['a']);
   });
 
   it('filters by sponsor', () => {

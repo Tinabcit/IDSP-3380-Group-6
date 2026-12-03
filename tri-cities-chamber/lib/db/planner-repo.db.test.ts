@@ -80,13 +80,13 @@ describe.skipIf(!url)('planner-repo against a database', () => {
       isSignature: true,
       startTime: '18:00',
       endTime: '23:30',
-      category: 'fundraiser',
+      category: 'signature',
       attendees: 120,
       email: 'events@example.com',
     };
     await repo.createEvent(db, actorId, event, entry('Added event'));
 
-    // Contract with one payment and one deliverable, plus their mirror tasks.
+    // Contract with two payments, plus their mirror tasks.
     const contract: Contract = {
       id: newId(),
       title: 'Gala Presenting Sponsor',
@@ -96,38 +96,40 @@ describe.skipIf(!url)('planner-repo against a database', () => {
       status: 'active',
       signedDate: '2026-11-01',
       expirationDate: '2027-11-01',
-      payments: [{ id: newId(), label: 'Deposit', dueDate: '2026-11-20', amount: 7500.25, paid: false }],
-      deliverables: [{ id: newId(), label: 'Logo files', dueDate: '2026-11-25', done: false }],
+      payments: [
+        { id: newId(), label: 'Deposit', dueDate: '2026-11-20', amount: 7500.25, paid: false },
+        { id: newId(), label: 'Balance', dueDate: '2026-11-25', amount: 7500.25, paid: false },
+      ],
       summary: { overview: 'Presenting sponsor', keyTerms: ['Logo on print'], watchouts: ['Vector logo'] },
       createdAt: new Date().toISOString(),
     };
     const base = { assigneeId: actorId, sponsorId: sponsor.id, eventId: event.id, contractId: contract.id, completed: false };
     const payTask: Task = { ...base, id: newId(), title: 'Pay', dueDate: '2026-11-20', contractItemId: contract.payments[0].id, createdAt: contract.createdAt };
-    const delTask: Task = { ...base, id: newId(), title: 'Logo', dueDate: '2026-11-25', contractItemId: contract.deliverables[0].id, createdAt: contract.createdAt };
-    await repo.createContract(db, actorId, contract, [payTask, delTask], entry('Added contract', contract.id));
+    const balTask: Task = { ...base, id: newId(), title: 'Balance', dueDate: '2026-11-25', contractItemId: contract.payments[1].id, createdAt: contract.createdAt };
+    await repo.createContract(db, actorId, contract, [payTask, balTask], entry('Added contract', contract.id));
 
-    // A normal task with a time, then an edit.
-    const task: Task = { id: newId(), title: 'Call caterer', dueDate: '2026-11-14', completed: false, assigneeId: actorId, eventId: event.id, startTime: '09:15', endTime: '10:00', createdAt: new Date().toISOString() };
+    // A normal task with a time and a priority, then an edit.
+    const task: Task = { id: newId(), title: 'Call caterer', dueDate: '2026-11-14', completed: false, assigneeId: actorId, eventId: event.id, startTime: '09:15', endTime: '10:00', priority: 'low', createdAt: new Date().toISOString() };
     await repo.createTask(db, actorId, task, entry('Added task'));
-    await repo.updateTask(db, actorId, task.id, { ...task, title: 'Call caterer again', notes: 'Ask about vegan' }, entry('Edited task'));
+    await repo.updateTask(db, actorId, task.id, { ...task, title: 'Call caterer again', notes: 'Ask about vegan', priority: 'high' }, entry('Edited task'));
 
     let snap = await load();
     expect(snap.data.sponsors.find((s) => s.id === sponsor.id)).toEqual({ ...edited, contactName: undefined, contactPhone: undefined, website: undefined, notes: undefined });
     expect(snap.data.events.find((e) => e.id === event.id)).toMatchObject(event);
     expect(snap.data.contracts.find((c) => c.id === contract.id)).toMatchObject({ ...contract, createdAt: expect.any(String) });
     expect(snap.data.tasks.find((t) => t.id === payTask.id)).toMatchObject(payTask);
-    expect(snap.data.tasks.find((t) => t.id === task.id)).toMatchObject({ title: 'Call caterer again', notes: 'Ask about vegan', startTime: '09:15', endTime: '10:00', dueDate: '2026-11-14' });
+    expect(snap.data.tasks.find((t) => t.id === task.id)).toMatchObject({ title: 'Call caterer again', notes: 'Ask about vegan', startTime: '09:15', endTime: '10:00', dueDate: '2026-11-14', priority: 'high' });
 
-    // Ticking the payment task pays the payment; ticking the deliverable ticks its task.
+    // Ticking the payment task pays the payment; paying the balance ticks its task.
     await repo.setTaskCompleted(db, actorId, payTask.id, true, entry('Paid'));
-    await repo.setContractItemDone(db, actorId, contract.id, contract.deliverables[0].id, true, entry('Done', contract.id));
+    await repo.setContractItemDone(db, actorId, contract.id, contract.payments[1].id, true, entry('Paid balance', contract.id));
     await repo.setContractStatus(db, actorId, contract.id, 'completed', entry('Completed', contract.id));
     snap = await load();
     const saved = snap.data.contracts.find((c) => c.id === contract.id)!;
     expect(saved.payments[0].paid).toBe(true);
-    expect(saved.deliverables[0].done).toBe(true);
+    expect(saved.payments[1].paid).toBe(true);
     expect(saved.status).toBe('completed');
-    expect(snap.data.tasks.find((t) => t.id === delTask.id)!.completed).toBe(true);
+    expect(snap.data.tasks.find((t) => t.id === balTask.id)!.completed).toBe(true);
 
     // A history line from an unknown person is saved as the signed-in person.
     const stranger = { ...entry('From stranger'), userId: newId() };
@@ -151,43 +153,51 @@ describe.skipIf(!url)('planner-repo against a database', () => {
     expect(snap.data.activity.some((a) => a.message === 'Added contract' && a.contractId === undefined)).toBe(true);
   });
 
-  it('saves the event extras and replaces the comp ticket list on edit', async () => {
+  it('saves the new event types and sponsor names', async () => {
     const event: ChamberEvent = {
       id: newId(),
-      name: 'Extras Gala',
+      name: 'Breakfast Series',
       startDate: '2026-12-05',
       endDate: '2026-12-05',
       pillarId: '',
-      isSignature: true,
+      isSignature: false,
+      category: 'series',
       sponsorName: 'Acme, Beta',
       sponsorNames: ['Acme', 'Beta'],
-      picture: 'poster.png',
-      deadline: '2026-11-28',
-      priority: 1,
-      labels: ['Urgent'],
-      reminders: ['week-before'],
-      guests: ['Mayor'],
-      tickets: ['VIP Access'],
-      compTickets: [
-        { id: newId(), recipient: 'Alice Ross', ticketType: 'VIP Access', quantity: 2, status: 'Issued' },
-        { id: newId(), recipient: 'Marcus Reed', ticketType: 'Press Pass', quantity: 1, status: 'Draft' },
-      ],
     };
     await repo.createEvent(db, actorId, event, entry('Added event'));
     let saved = (await load()).data.events.find((e) => e.id === event.id);
     expect(saved).toMatchObject(event);
 
     const { id, ...input } = event;
-    const edited = { ...input, priority: undefined, labels: undefined, compTickets: [event.compTickets![1]] };
-    await repo.updateEvent(db, actorId, id, edited, entry('Edited event'));
+    await repo.updateEvent(db, actorId, id, { ...input, category: 'oneOff', sponsorNames: undefined }, entry('Edited event'));
     saved = (await load()).data.events.find((e) => e.id === id);
-    expect(saved?.priority).toBeUndefined();
-    expect(saved?.labels).toBeUndefined();
-    expect(saved?.compTickets).toEqual([event.compTickets![1]]);
+    expect(saved?.category).toBe('oneOff');
+    expect(saved?.sponsorNames).toBeUndefined();
 
-    // Deleting the event removes its comp tickets with it.
     await repo.deleteEvent(db, actorId, id, entry('Deleted event'));
-    expect(await db.eventCompTicket.count({ where: { eventId: id } })).toBe(0);
+  });
+
+  it('deletes a contract that still has a deliverable row from before deliverables were removed', async () => {
+    const sponsor: Sponsor = { id: newId(), name: `Old Contract Sponsor ${newId()}`, todos: [] };
+    await repo.createSponsor(db, actorId, sponsor);
+    const contract: Contract = {
+      id: newId(),
+      title: 'Old contract',
+      sponsorId: sponsor.id,
+      amount: 100,
+      status: 'active',
+      payments: [],
+      createdAt: new Date().toISOString(),
+    };
+    await repo.createContract(db, actorId, contract, [], entry('Added contract', contract.id));
+    await db.agreementDeliverable.create({
+      data: { agreementId: contract.id, label: 'Logo files', dueDate: new Date('2026-11-25T00:00:00.000Z'), done: false, position: 0 },
+    });
+
+    await repo.deleteContract(db, actorId, contract.id, entry('Deleted contract'));
+    expect((await load()).data.contracts.some((c) => c.id === contract.id)).toBe(false);
+    expect(await db.agreementDeliverable.count({ where: { agreementId: contract.id } })).toBe(0);
   });
 
   it('saves and deletes Partners page comp tickets, linking the sponsor by name', async () => {
@@ -195,7 +205,6 @@ describe.skipIf(!url)('planner-repo against a database', () => {
     await repo.createSponsor(db, actorId, sponsor);
     const ticket = {
       id: newId(),
-      recipient: 'Sarah Jenkins',
       sponsorName: sponsor.name.toUpperCase(),
       quantity: 4,
       ticketType: 'General Admission',

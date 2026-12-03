@@ -64,7 +64,6 @@ export function buildDemoData(today: ISODate, pillarIdByName: Map<string, string
       sponsorId: demoId(c.sponsorId),
       eventId: optId(c.eventId),
       payments: c.payments.map((p) => ({ ...p, id: demoId(p.id) })),
-      deliverables: c.deliverables.map((d) => ({ ...d, id: demoId(d.id) })),
     })),
     tasks: buildMockTasks(today).map((t) => ({
       ...t,
@@ -84,16 +83,16 @@ export function buildDemoData(today: ISODate, pillarIdByName: Map<string, string
   };
 }
 
-/** Throws a clear message if supabase/migrations/0001 has not been run yet. */
+/** Throws a clear message if the supabase/migrations (0001 to 0003) have not been run yet. */
 async function checkMigration(db: PrismaClient) {
   const rows = await db.$queryRaw<{ n: bigint }[]>`
     select count(*) as n from information_schema.columns
     where table_schema = 'public'
-      and ((table_name = 'tasks' and column_name in ('start_time', 'end_time'))
-        or (table_name = 'events' and column_name = 'attendees'))`;
-  if (Number(rows[0]?.n ?? 0) < 3) {
+      and ((table_name = 'tasks' and column_name in ('start_time', 'end_time', 'priority'))
+        or (table_name = 'events' and column_name in ('attendees', 'sponsor_names')))`;
+  if (Number(rows[0]?.n ?? 0) < 5) {
     throw new Error(
-      "The database is missing columns the app uses. Run supabase/migrations/0001_match_app_fields.sql in the Supabase SQL editor first."
+      "The database is missing columns the app uses. Run the files in supabase/migrations (0001, 0002, then 0003) in the Supabase SQL editor first."
     );
   }
 }

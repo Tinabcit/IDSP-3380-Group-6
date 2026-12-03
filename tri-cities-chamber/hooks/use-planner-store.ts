@@ -207,7 +207,7 @@ export function usePlannerStore() {
     [apply, save]
   );
 
-  /** Ticks or unticks a task (and its matching payment/deliverable, if it has one). */
+  /** Ticks or unticks a task (and its matching payment, if it has one). */
   const toggleTask = useCallback(
     (id: string) => {
       const logId = newId();
@@ -290,44 +290,30 @@ export function usePlannerStore() {
   );
 
   /**
-   * Saves the contract and creates a reminder task for every unpaid payment
-   * and unfinished deliverable, so entry is one step instead of two.
+   * Saves the contract and creates a reminder task for every unpaid payment,
+   * so entry is one step instead of two.
    */
   const addContract = useCallback(
     (raw: ContractInput, { assigneeId }: NewContractOptions): string => {
       const id = newId();
       const now = new Date().toISOString();
-      // Payment and deliverable rows need UUIDs too (the form may have made other ids).
+      // Payment rows need UUIDs too (the form may have made other ids).
       const input: ContractInput = {
         ...raw,
         payments: raw.payments.map((p) => (isUuid(p.id) ? p : { ...p, id: newId() })),
-        deliverables: raw.deliverables.map((d) => (isUuid(d.id) ? d : { ...d, id: newId() })),
       };
       const base = { assigneeId, eventId: input.eventId, sponsorId: input.sponsorId, contractId: id };
-      const tasks: Task[] = [
-        ...input.payments
-          .filter((p) => !p.paid)
-          .map((p) => ({
-            ...base,
-            id: newId(),
-            title: `${input.title}: ${p.label}`,
-            dueDate: p.dueDate,
-            completed: false,
-            contractItemId: p.id,
-            createdAt: now,
-          })),
-        ...input.deliverables
-          .filter((d) => !d.done)
-          .map((d) => ({
-            ...base,
-            id: newId(),
-            title: d.label,
-            dueDate: d.dueDate,
-            completed: false,
-            contractItemId: d.id,
-            createdAt: now,
-          })),
-      ];
+      const tasks: Task[] = input.payments
+        .filter((p) => !p.paid)
+        .map((p) => ({
+          ...base,
+          id: newId(),
+          title: `${input.title}: ${p.label}`,
+          dueDate: p.dueDate,
+          completed: false,
+          contractItemId: p.id,
+          createdAt: now,
+        }));
       const contract: Contract = { ...input, id, createdAt: now };
       const logId = newId();
       const { next } = apply({ type: "addContract", contract, tasks, logId });
@@ -337,17 +323,15 @@ export function usePlannerStore() {
     [apply, save]
   );
 
-  /** Ticks or unticks a payment/deliverable on a contract (and its matching task). */
+  /** Ticks or unticks a payment on a contract (and its matching task). */
   const toggleContractItem = useCallback(
     (contractId: string, itemId: string) => {
       const logId = newId();
       const { prev, next } = apply({ type: "toggleContractItem", contractId, itemId, logId });
       const contract = next.contracts.find((c) => c.id === contractId);
       const payment = contract?.payments.find((p) => p.id === itemId);
-      const deliverable = contract?.deliverables.find((d) => d.id === itemId);
-      if (prev === next || (!payment && !deliverable)) return;
-      const done = payment ? payment.paid : deliverable!.done;
-      save(setContractItemDoneAction(contractId, itemId, done, newEntry(next, logId)));
+      if (prev === next || !payment) return;
+      save(setContractItemDoneAction(contractId, itemId, payment.paid, newEntry(next, logId)));
     },
     [apply, save]
   );

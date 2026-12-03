@@ -34,6 +34,7 @@ describe('buildDemoData', () => {
     const events = ids(demo.events);
     const staff = ids(demo.staff);
     const contracts = ids(demo.contracts);
+    const payments = ids(demo.contracts.flatMap((c) => c.payments));
     for (const c of demo.contracts) {
       expect(sponsors.has(c.sponsorId)).toBe(true);
       if (c.eventId) expect(events.has(c.eventId)).toBe(true);
@@ -42,6 +43,8 @@ describe('buildDemoData', () => {
       expect(staff.has(t.assigneeId)).toBe(true);
       if (t.eventId) expect(events.has(t.eventId)).toBe(true);
       if (t.contractId) expect(contracts.has(t.contractId)).toBe(true);
+      // Contract tasks only mirror payments now (deliverables were removed).
+      if (t.contractItemId) expect(payments.has(t.contractItemId)).toBe(true);
     }
     for (const a of demo.activity) expect(staff.has(a.userId)).toBe(true);
   });
@@ -49,7 +52,7 @@ describe('buildDemoData', () => {
   it('makes every id a UUID so it fits the database', () => {
     const all = [
       ...demo.sponsors, ...demo.events, ...demo.contracts, ...demo.tasks, ...demo.activity,
-      ...demo.contracts.flatMap((c) => [...c.payments, ...c.deliverables]),
+      ...demo.contracts.flatMap((c) => c.payments),
     ];
     for (const row of all) expect(isUuid(row.id)).toBe(true);
   });

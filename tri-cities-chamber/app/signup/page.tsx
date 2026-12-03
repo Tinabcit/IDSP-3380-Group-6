@@ -50,7 +50,7 @@ export default function SignUpPage() {
             </h1>
 
             <p className="mt-2 text-sm">
-              Join Tu Du and start creating together
+              Join Tu-Do and start creating together
             </p>
 
           </div>

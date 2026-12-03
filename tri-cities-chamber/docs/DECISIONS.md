@@ -219,3 +219,133 @@ Context: Merging main into feature/supabase-database brought in data that only l
 Decision: supabase/migrations/0002_event_extras_comp_tickets_profile_settings.sql adds the event columns (lists as text[]), an event_comp_tickets table (replaced on each event save, like sponsor_todos), a sponsor_comp_tickets table (sponsor_id filled when the typed name matches a sponsor) and profiles.contact_email / avatar_url. Event extras go through the existing store and mappers, so no component changed. The Partners page swaps its useState for hooks/use-sponsor-comp-tickets.ts (same save-then-reload-on-error pattern as the store). The Settings page loads and saves the profile through server actions; the theme stays in localStorage. Settings never writes profiles.email, because sign-in finds the profile by that email. Server action body limit raised to 2 MB for the 1 MB profile picture.
 
 Alternatives considered: jsonb for the event extras (rejected: arrays and a child table keep the values checkable and queryable). Putting Partners comp tickets in the planner store (rejected: would change the store, reducer and types for one page).
+
+## 2026-11-27 — Simpler event screens after client user testing
+
+Context: In user testing the client (staff who manage sponsorship contracts, not very tech savvy) found the event page hard to understand and redundant. The Add Event page and the calendar pop-up asked for different fields, and most fields added on 2026-11-17 (picture, deadline, priority, labels, reminders, guests, tickets, comp tickets) were saved but never shown anywhere; "Reminders" did nothing. Events were grouped three different ways (sidebar, Events page, calendar) and an event had no page of its own. The client said pillars mean nothing to them, and that their order of work is contract first, then tasks, then events.
+
+Decision: One shared form (components/events/event-form-fields.tsx) is used by /events/new and the calendar pop-up: name and date required; last day, times, location, sponsors, type, expected attendees, signature event and description optional. The never-shown fields and their types and helpers were removed (old saved values are ignored and dropped on the next edit); event-sections.tsx was deleted. Form logic moved to lib/planner/events.ts (emptyEventForm, eventToForm, validateEventForm, formToEventInput). /events/[id] is back as an event page (sponsors with their contracts, money, open tasks, edit and delete), with its logic in lib/planner/event-detail.ts; this reverses the 2026-11-04 removal. Events are grouped Upcoming / Past everywhere (splitEvents now returns { upcoming, past }). Pillars are hidden from every screen (filter dropdown, "Group by pillar", names on cards); pillarId stays in the data and new events get the first pillar. Sponsors and the PDF upload stay on the event form. Comp tickets linked to sponsors and tasks are wanted later, not for the MVP.
+
+Alternatives considered: Removing sponsors and the upload from the event form so sponsors come only from contracts (not chosen by the team for now). Removing pillarId from the data model (rejected: a larger migration for no visible gain).
+
+## 2026-11-27 — Task details pop-up edits in place and auto-saves
+
+Context: The Task Details pop-up on the Tasks page needed an "Edit Task" click before any field could change, had both a "Close" button and an X, and its "Save Task" only changed the pop-up's own copy, so edits were lost when it closed. It also showed made-up fields (free-text assignee, event names typed into the code, a priority the data did not have).
+
+Decision: Every field is editable as soon as the pop-up opens and saves to the store through updateTask: dropdowns and the due date save on change, text boxes save when you click out of them or close the pop-up (so the activity log gets one entry per edit, not one per keystroke). A blank title or due date is never saved. Only the "Close" button remains (Escape and clicking outside also close). Task Description maps to the existing notes field, Assigned To lists the staff, Event lists the real events. Task gets a new optional priority ("low" | "medium" | "high"); old tasks show "Not set".
+
+Alternatives considered: Saving on every keystroke (rejected: floods the activity log). Keeping a Save button and discarding unsaved changes on close (the user chose auto-save).
+
+## 2026-11-27 — Deliverables removed from contracts
+
+Context: The client does not track deliverables separately; anything a partner was promised can be a task. The Deliverables section on the New contract (upload) page and the Deliverables checklist on the contract page added steps without value.
+
+Decision: Deliverables are removed everywhere: the Deliverable type and Contract.deliverables, the form section, the contract page checklist, the demo data, deliverable reminder tasks, next-due-date and summary logic, and the tests. Contracts now mirror only payments as tasks. The saved-data key moved from partner-calendar:v2 to v3, so browsers holding old data (with deliverable tasks) start again from the demo data.
+
+Alternatives considered: Hiding deliverables in the UI but keeping them in the data (rejected: dead data and code paths). Keeping old saved data and stripping deliverables on load (rejected: extra migration code for a frontend-only MVP).
+
+## 2026-11-27 — Sidebar groups events as Event Series / One-off again
+
+Context: The 2026-11-27 "Simpler event screens" entry grouped events Upcoming / Past everywhere. The team prefers the sidebar to show what kind of event each one is.
+
+Decision: The sidebar is back to three sections: Event Series (signature events not finished yet), One-off Events (other events not finished yet) and Archived Events (finished, collapsed by default), using groupSidebarEvents in lib/planner/tasks.ts. This partly reverses that entry: the Events page still groups Upcoming / Past with splitEvents.
+
+Alternatives considered: Switching the Events page to Series / One-off as well (not requested for now).
+
+## 2026-11-30 — Landing page sections use BEM CSS instead of Tailwind
+
+Context: The landing page needed sections below the hero (problem and solution, demo video, demo steps, testimonial, closing CTA, FAQs). The team asked for BEM for this part.
+
+Decision: components/landing/sections/landing-sections.tsx is styled only by components/landing/sections/landing-sections.css, with BEM class names that all start with "lp-" so the global stylesheet cannot clash with the rest of the app. Colours use the theme variables from app/globals.css so dark mode still works. The rest of the app keeps Tailwind. The demo video, demo clips and Nicole's testimonial are [PLACEHOLDER] until real content exists.
+
+Alternatives considered: CSS Modules (rejected: they rename classes, which hides the BEM names). Tailwind like the rest of the app (rejected: the team asked for BEM here).
+
+## 2026-11-30 — Event type is Signature / Series / One-off
+
+Context: The "Type of event" dropdown offered Networking, Workshop, Meeting, Fundraiser and Other, and "Signature event" was a separate checkbox. The team groups events by signature, series and one-off instead.
+
+Decision: EventCategory is now "signature" | "series" | "oneOff", and the dropdown shows Signature event, Event series and One-off event. The Signature checkbox is gone: saving a "signature" type sets isSignature, so the existing signature highlighting and filter keep working. categoryOf reads old saved events safely (isSignature means signature, an old category means one-off). The sidebar shows Signature Events, Event Series, One-off Events and Archived Events. The demo events now have these types, and the saved-data key moved to partner-calendar:v4 so browsers load the new demo data. This updates the sidebar part of the earlier 2026-11-27 Event Series / One-off entry, where Event Series meant signature events.
+
+Alternatives considered: Removing isSignature and reading the type everywhere (rejected for now: touches many calendar and filter files for no visible change). Keeping the old categories as a second dropdown (not requested).
+
+## 2026-11-30 — Events page groups by event type; vite added for tests
+
+Context: After event types became Signature / Series / One-off, the Events page still grouped Upcoming / Past. Separately, npm test failed because vitest 5 needs vite installed.
+
+Decision: The Events page now uses groupSidebarEvents, the same as the sidebar: Signature Events, Event Series and One-off Events (not finished yet, soonest first), then Past (most recent first). This replaces the Events page part of the 2026-11-27 "Simpler event screens" entry. vite ^8 is added as a dev dependency (approved by the team) so npm test runs.
+
+Alternatives considered: Keeping Upcoming / Past on the Events page (rejected: the team wants the same groups as the sidebar).
+
+## 2026-11-30 — Contract reader sends uploads to Claude (testing only)
+
+Context: The New contract page only guessed fields from the file name (simulateExtraction). The team wants to test real reading of a contract that also suggests tasks.
+
+Decision: Add one server route, app/api/contracts/read/route.ts, the app's first backend code. It takes the uploaded file plus the partners and events from the browser and sends it to Claude (claude-opus-5-5, structured JSON output, server-side refusal fallback on). PDFs are sent as documents; .docx files are turned into text with mammoth first; old .doc files are refused. Claude returns the title, partner, event, total, signed / expiration / renewal dates, payments and other obligations. lib/planner/contract-reader.ts checks the answer and turns it into form values: known partners and events are matched by name, a new partner name pre-fills "Add a new partner", undated payments get a date 30 days out, and the other obligations open in Review tasks. Nothing is saved until the person presses Save, as before. Without ANTHROPIC_API_KEY in .env.local, the form shows why and falls back to the file-name guesses. New dependencies: @anthropic-ai/sdk and mammoth (approved by the team).
+
+Consequences: Each upload costs API usage, and the contract is sent to Anthropic. The route has no login check while AUTH_DISABLED is on, so keep it to local testing. Marketing copy still must not say AI reads the contract (content/facts.md) until the team decides to ship this.
+
+Alternatives considered: Reading the text in the browser with pattern rules (pdfjs-dist, mammoth) and no AI (rejected for testing: misses real-world wording).
+
+## 2026-11-30 — Contract reader uses free pattern rules instead of Claude
+
+Context: The same-day "Contract reader sends uploads to Claude" entry needed paid API credit for every upload. The team wants a free reader for testing.
+
+Decision: That entry is reversed. The Claude route (app/api/contracts/read) and @anthropic-ai/sdk are removed, so the app is frontend-only again and nothing is sent anywhere. The uploaded file's text is read in the browser (components/contracts/contract-file-text.ts: pdfjs-dist for PDFs, mammoth for .docx), and readContractText in lib/planner/contract-reader.ts finds the parts with pattern rules: dates written several ways, dollar amounts, the total, payments (deposit / balance / instalment sentences, including "25% deposit"), signed / expiration / renewal dates, the partner and event (known names first, then "Sponsor:" / "Event:" labels or "between ... and X (the Sponsor)"), and other obligations such as logo files, signage, tables, tickets, recognition, invoices, insurance and reports. Undated payments are due 30 days out; undated tasks are due on the event date when it is known. If the file has no readable text (for example a scanned PDF) or is an old .doc, the form says why and falls back to the file-name guesses. A sample PDF for testing is in docs/samples/sample-sponsorship-contract.pdf. New dependency: pdfjs-dist (approved by the team); mammoth stays.
+
+Consequences: Free, private and instant, but it only understands common wording, so people must check every field before saving (the form says so). Marketing copy must still not say AI reads the contract.
+
+Alternatives considered: Keeping Claude (rejected: paid per upload). A fixed demo answer (rejected: does not read the real file).
+
+## 2026-11-30 — Contract reader handles pillar partnership proposals and comp tickets
+
+Context: The client's real agreements are pillar partnership proposals (a benefits table, a list of comp tickets per signature event, "Total Program Valuation" vs "Investment", an effective date, no payment schedule). Comp tickets were on the backlog as post-MVP; the team brought them into scope for the reader.
+
+Decision: readContractText now also reads this layout. Comp tickets become tasks (findCompTickets): a header like "Two complimentary tickets ... following events:" followed by "Month: Event" lines gives one "Send 2 comp tickets: <event>" task per line, due on the 1st of that month (the first one on or after the effective date); one-line benefits such as "4 VIP Tickets" or "8 entries to Golf Classic" give a task named after the event or the numbered section they sit in. The amount is the one after "Investment" / "fee" / "price" (not the valuation). With no payment schedule, one "Annual payment" (or "Full payment") of the amount is due on the effective date. "Annual renewal" plus an effective date sets the renewal date one year later. The partner is also read from "<Name> Pillar Partner Benefits", and the title gets the partner's name in front. More benefit rules were added (media announcement, member email, banner ad, newsletter ad, member directory); "annual report" no longer counts as a post-event report. Tests use a paraphrased proposal with a made-up partner and no contact details.
+
+Consequences: Comp tickets show up as ordinary tasks in Review tasks, so staff choose which to keep. There is still no separate comp-ticket count on a contract or event; that linking stays on the backlog.
+
+## 2026-11-30 — Comp ticket counts per event are shown and saved when a contract is read
+
+Context: Comp tickets are the client's most important detail. Counts were only inside task titles, so they were easy to miss and lost if a task was dismissed.
+
+Decision: The reader returns compTickets, one row per event with its count, how many are VIP, and tickets vs entries; the same event written twice is added up. After reading, the New contract form shows a "Comp tickets in this contract" box listing each event's count and the total, and adds the same list (with the total) to the contract's notes, where it is saved with the contract and can be edited. Each comp ticket task's description says who gets how many for which event.
+
+Alternatives considered: A comp-ticket field on contracts and events (still on the backlog; notes keep it without a data change).
+
+## 2026-11-30 — Contract reader fixes Google Docs PDFs and repeating comp-ticket events
+
+Context: An RBC proposal exported from Google Docs showed no comp tickets. Its PDF loses every "ti" / "tt" letter pair (pdf.js returns a blank character), so "tickets" could not be matched. Its ticket list also opens with "to Chamber events:" (no "following"), includes events with no month that repeat ("Morning Schmooze, 4x/year"), and a table puts "INVESTMENT YEAR ONE:" just before the valuation.
+
+Decision: readContractText first runs cleanText: blank characters become "tt" before "er", "end", "ach" or "le" and "ti" otherwise, and ligature characters (fi, fl) are spelled out. A ticket list now starts after any line ending in ":" and takes sub-bullet items with or without a month; the event name is the part before the first comma. "Nx/year" is kept as timesPerYear, shown as "2 tickets each time (4 times a year)", and counted that many times in the yearly total. The amount after "Investment =" (or fee / price / cost followed by =, :, is or of) is trusted before looser matches. Tests use a reworded proposal with a made-up partner and no contact details.
+
+## 2026-11-30 — Comp tickets are read wherever a contract mentions them
+
+Context: The comp-ticket reader only understood the Chamber's own proposal layout and lines that start with the number. The team needs any contract that gives complimentary tickets to produce how many go to which event.
+
+Decision: findCompTickets now reads (1) lists, opened by a ticket line with a count or "(2 each)" and ending in ":", with month items, plain "-" items or "Nx/year" items; and (2) sentences anywhere, with the count before the ticket words ("four (4) complimentary tickets", "6 comp tickets", "a pair of tickets", "2 VIP passes"), plus "admission for two (2) guests", "a table of eight" (8 seats) and "a golf foursome" (4 entries). The event is the words after to / for / at (skipping people such as "for the Sponsor"), a name before a colon, the numbered section, or the contract's own event. Lines are joined only when the next line starts with a lowercase letter, so table price columns are not read as part of an event name. Tickets whose event matches an event already in the app use that event's name and date. If the contract mentions complimentary tickets but none can be counted, the New contract form warns staff to check by hand (ticketsNeedCheck).
+
+Consequences: Pattern rules still cannot understand every wording; the warning covers the rest.
+
+## 2026-12-03 — Design mockups and bug screenshots removed from docs before handover
+
+Context: The project is being handed over to the client. docs/ held design mockups (most of them local only, never committed) and bug screenshots that were not meant to ship.
+
+Decision: All images in docs/ and docs/bugs/ were deleted. Older entries above still name mockup files such as docs/AvatarIcon.png and docs/EventPage.png; those names are kept as history, but the files are no longer in the repository. IMPLEMENTATION_PLAN.md now says "from the design mockup" instead of showing the images.
+
+Alternatives considered: Keeping the mockups in docs/ (rejected: internal design material, not part of the delivered product).
+
+## 2026-12-03 — dev is synced from main automatically
+
+Context: dev kept showing as commits ahead of or behind main even when the code was identical. Sync PRs between the two were squash-merged, which gives the same changes a different commit, and many PRs went straight to main without reaching dev. With the team growing from 3 to about 50 developers, keeping the branches in step by hand will not hold.
+
+Decision: .github/workflows/sync-dev.yml runs after every push to main. It fast-forwards dev to main when dev has nothing of its own, otherwise merges main into dev with a merge commit. On a conflict it opens a main -> dev PR, and that PR must be merged with a merge commit, not a squash. Release PRs from dev into main are also merged with a merge commit. Feature PRs can still be squashed.
+
+Alternatives considered: Syncing by hand after each release (rejected: easy to forget and it was being squashed). Force-resetting dev to main (rejected: rewrites history other people's branches are based on).
+
+## 2026-12-03 — Store main's new task and event fields after the second merge
+
+Context: Merging main into feature/supabase-database again brought in data-model changes from client testing: deliverables removed from contracts, event types changed to signature / series / oneOff, the event form trimmed (picture, deadline, priority, labels, reminders, guests, tickets and comp tickets gone), a new optional task priority, and no recipient on Partners page comp tickets. Main also moved the Settings theme to lib/theme.ts and the contract form to the new contract reader.
+
+Decision: supabase/migrations/0003_event_types_task_priority.sql adds tasks.priority (low / medium / high) and switches the events.category check to the new types, moving old rows the same way main moved its demo data (signature events to "signature", networking to "series", the rest to "oneOff"). The mappers, repo, store and reducer drop deliverables, the removed event fields and the comp ticket recipient, and read and write task priority. The tables and columns main no longer uses (agreement_deliverables, tasks.deliverable_id, event_comp_tickets, the 0002 event extras, sponsor_comp_tickets.recipient) are left in the database and the Prisma schema, unread, so no saved data is lost; deleting a contract still removes its old deliverable rows so the delete is not blocked. Settings keeps loading and saving the profile through the database and uses main's theme helpers for the theme. The contract form's payment rows use newId() so they are UUIDs. The landing page's sample due dates stay hard-coded, because that page is shown before sign-in.
+
+Alternatives considered: Dropping the unused tables and columns in 0003 (rejected for now: it cannot be undone; a later migration can drop them once the team is sure the old data is not needed). Keeping deliverables in the database layer only (rejected: main removed them from the app, so nothing would read or write them).

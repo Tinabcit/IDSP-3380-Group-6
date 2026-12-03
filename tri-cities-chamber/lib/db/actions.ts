@@ -64,7 +64,7 @@ export async function updateTaskAction(id: string, input: TaskInput, entry?: Act
   await repo.updateTask(db, actorId, id, input, entry);
 }
 
-/** Ticks or unticks a task (and the payment or deliverable it mirrors). */
+/** Ticks or unticks a task (and the payment it mirrors). */
 export async function setTaskCompletedAction(id: string, completed: boolean, entry?: ActivityEntry) {
   const { db, actorId } = await signedIn();
   await repo.setTaskCompleted(db, actorId, id, completed, entry);
@@ -106,13 +106,13 @@ export async function updateSponsorAction(id: string, input: SponsorInput, entry
   await repo.updateSponsor(db, actorId, id, input, entry);
 }
 
-/** Saves a new contract with its payments, deliverables and reminder tasks. */
+/** Saves a new contract with its payments and reminder tasks. */
 export async function createContractAction(contract: Contract, tasks: Task[], entry?: ActivityEntry) {
   const { db, actorId } = await signedIn();
   await repo.createContract(db, actorId, contract, tasks, entry);
 }
 
-/** Marks a payment paid (or a deliverable done) and ticks the tasks that mirror it. */
+/** Marks a payment paid (or unpaid) and ticks the tasks that mirror it. */
 export async function setContractItemDoneAction(
   contractId: string,
   itemId: string,
@@ -129,7 +129,7 @@ export async function setContractStatusAction(id: string, status: Contract["stat
   await repo.setContractStatus(db, actorId, id, status, entry);
 }
 
-/** Deletes a contract with its payments, deliverables and tasks. */
+/** Deletes a contract with its payments and tasks. */
 export async function deleteContractAction(id: string, entry?: ActivityEntry) {
   const { db, actorId } = await signedIn();
   await repo.deleteContract(db, actorId, id, entry);
