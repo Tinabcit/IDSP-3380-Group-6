@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import { DueDates, type DueDay } from "@/components/dashboard/duedates";
 import ImageryCard from "@/components/ui/imagery-card";
+import { TEAM } from "@/components/data/team";
 import "./landing-sections.css";
 
 /*
@@ -80,20 +81,6 @@ const DUE_THIS_WEEK: DueDay[] = [
   { date: "2026-12-11", label: "Balance due" },
   { date: "2026-12-12", label: "Update web page" },
   { date: "2026-12-13", label: "Renewal reminder" },
-];
-
-const TEAM: { image: string; heading: string; subheading: string }[] = [
-  { image: "/Phill_Headshot.png", heading: "Phill", subheading: "Developer" },
-  { image: "/Renzo_Headshot.png", heading: "Renzo", subheading: "Developer" },
-  { image: "/John_Headshot.png", heading: "John", subheading: "Developer" },
-
-  { image: "/Ria_Headshot.png", heading: "Ria", subheading: "Developer" },
-  {
-    image: "/Shervin_Headshot.png",
-    heading: "Shervin",
-    subheading: "Developer",
-  },
-  { image: "/Tina_Headshot.png", heading: "Tina", subheading: "Developer" },
 ];
 
 /** Fades and lifts a block in once it scrolls into view. */
