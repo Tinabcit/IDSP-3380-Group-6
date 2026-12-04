@@ -71,9 +71,12 @@ export function ArchivePage() {
           headingText="Completed tasks"
           numberInfo={allCompleted.length}
         />
-        <CardInfo headingText="Events" numberInfo={countEvents(allCompleted)} />
         <CardInfo
-          headingText="Sponsors"
+          headingText="Completed Events"
+          numberInfo={countEvents(allCompleted)}
+        />
+        <CardInfo
+          headingText="Completed Sponsors"
           numberInfo={countSponsors(allCompleted)}
         />
       </div>
