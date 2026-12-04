@@ -1,45 +1,57 @@
-/*
- * LANDING PAGE (shown at "/"). Edit the JSX in LandingPage() at the bottom of this file.
- * The sign-in functions above it can stay as they are. Build new parts of the page in
- * components/landing/sections/. Guide: docs/PAGE_STARTER_GUIDE.md
- */
+
 import { Suspense } from "react";
-import Image from "next/image";
+import { TudoLogo } from "@/components/app-shell/tudo-logo";
 import Link from "next/link";
 import { connection } from "next/server";
+import { ArrowRight } from "lucide-react";
 
-import { auth, signIn, signOut } from "@/auth";
-import { AUTH_DISABLED } from "@/proxy";
+import { auth, signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
-
-import { HeroSection } from "./sections/hero-section";
 import { ThemeMenu } from "./theme-menu";
+import { HideOnScrollHeader } from "./hide-on-scroll-header";
+import { ContractStory } from "./story/contract-story";
+import { LandingSections } from "./sections/landing-sections";
 
-/** Starts the Google sign-in and sends the person to the app afterwards. */
-async function googleSignIn() {
-  "use server";
-  await signIn("google", { redirectTo: "/home" });
-}
-
-/** Ends the session and stays on the landing page. */
+/**
+ * Signs the user out and returns them to the landing page.
+ */
 async function googleSignOut() {
   "use server";
-  await signOut({ redirectTo: "/" });
+
+  await signOut({
+    redirectTo: "/",
+  });
 }
 
-/** The Sign Up / Login buttons, or "Go to app" / Sign out when someone is already signed in. */
+/**
+ * Displays Login and Sign Up buttons for visitors.
+ * Displays Go to App and Sign Out for signed-in users.
+ */
 async function AuthButtons() {
-  // Wait for a real request first: reading the session uses random values that cannot be prerendered.
   await connection();
-  // With auth switched off, skip the session lookup and always show "Go to app".
-  const session = AUTH_DISABLED ? true : await auth();
+
+  const session = await auth();
 
   if (session) {
     return (
       <>
-        <Button render={<Link href="/home" />} nativeButton={false}>Go to app</Button>
+        <Button
+          render={<Link href="/home" />}
+          nativeButton={false}
+          variant="secondary"
+          size="sm"
+        >
+          Go to app
+        </Button>
+
         <form action={googleSignOut}>
-          <Button type="submit">Sign out</Button>
+          <Button
+            type="submit"
+            size="sm"
+            className="bg-landing-login text-[hsl(var(--landing-login-foreground))] hover:bg-landing-login/90"
+          >
+            Sign out
+          </Button>
         </form>
       </>
     );
@@ -47,34 +59,113 @@ async function AuthButtons() {
 
   return (
     <>
-      <form action={googleSignIn}>
-        <Button type="submit">Sign Up</Button>
-      </form>
-      <form action={googleSignIn}>
-        <Button type="submit">Login</Button>
-      </form>
+      <Button
+        render={<Link href="/signup" />}
+        nativeButton={false}
+        variant="secondary"
+        size="sm"
+      >
+        Sign Up
+      </Button>
+
+      <Button
+        render={<Link href="/login" />}
+        nativeButton={false}
+        size="sm"
+        className="bg-landing-login text-[hsl(var(--landing-login-foreground))] hover:bg-landing-login/90"
+      >
+        Login
+      </Button>
     </>
   );
 }
 
-/** The first page visitors see. Build it here: add your own sections and styles. */
+/**
+ * Sends signed-in users to Home.
+ * Sends visitors to the Sign Up page.
+ */
+async function StartNowButton() {
+  await connection();
+
+  const session = await auth();
+
+  const destination = session ? "/home" : "/signup";
+
+  return (
+    <Button
+      render={<Link href={destination} />}
+      nativeButton={false}
+      size="lg"
+      className="gap-2 bg-landing-cta px-6 text-base text-[hsl(var(--landing-cta-foreground))] hover:bg-landing-cta/90"
+    >
+      Start now
+
+      <ArrowRight
+        className="h-5 w-5"
+        aria-hidden="true"
+      />
+    </Button>
+  );
+}
+
+/**
+ * The Start now button, with a disabled copy while the session loads.
+ */
+function StartNow() {
+  return (
+    <Suspense
+      fallback={
+        <Button
+          disabled
+          size="lg"
+          className="gap-2 bg-landing-cta px-6 text-base text-[hsl(var(--landing-cta-foreground))]"
+        >
+          Start now
+          <ArrowRight className="h-5 w-5" aria-hidden="true" />
+        </Button>
+      }
+    >
+      <StartNowButton />
+    </Suspense>
+  );
+}
+
+/**
+ * Main Tu-Do landing page: the header, the scroll story hero, then the sections below it.
+ */
 export function LandingPage() {
   return (
-    <div>
-      <header>
-        <span>
-          <Image src="/tudu-logo.png" alt="" width={407} height={408} className="h-10 w-10" />
-          Tu Du
-        </span>
-        {/* Sign Up / Login (they work already) and the Theme menu. Style or move them as you like. */}
-        <Suspense fallback={null}>
-          <AuthButtons />
-        </Suspense>
-        <ThemeMenu />
-      </header>
+    <div className="lp-theme flex min-h-dvh flex-col bg-background text-foreground">
+      {/* Header: sticks to the top, hides on scroll down, returns on scroll up */}
+      <HideOnScrollHeader className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-8">
+        {/* Logo */}
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-xl font-bold"
+          aria-label="Tu-Do home"
+        >
+          <TudoLogo priority alt="Tu-Do logo" className="h-10" />
 
-      {/* Your sections go here. Make them in components/landing/sections/. */}
-      <HeroSection title="Page title" subtitle="A short sentence about the app." />
+          <span>Tu-Do</span>
+        </Link>
+
+        {/* Authentication and Theme */}
+        <div className="flex flex-wrap items-center gap-3">
+          <Suspense fallback={null}>
+            <AuthButtons />
+          </Suspense>
+
+          <ThemeMenu />
+        </div>
+      </HideOnScrollHeader>
+
+      <main className="flex-1">
+        {/* Hero: scroll-driven contract story (components/landing/story) */}
+        <ContractStory cta={<StartNow />} />
+
+        {/* Problem, demo, steps, testimonial, closing CTA, FAQs (BEM styles) */}
+        <LandingSections cta={<StartNow />} />
+      </main>
     </div>
   );
 }

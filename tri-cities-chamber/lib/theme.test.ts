@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseThemeChoice, resolveTheme } from './theme';
+import { parseThemeChoice, pickSavedTheme, resolveTheme } from './theme';
 
 describe('parseThemeChoice', () => {
   it('accepts the three valid choices', () => {
@@ -24,5 +24,22 @@ describe('resolveTheme', () => {
   it('ignores the system for light and dark', () => {
     expect(resolveTheme('light', true)).toBe('light');
     expect(resolveTheme('dark', false)).toBe('dark');
+  });
+});
+
+describe('pickSavedTheme', () => {
+  it('uses the current key when it holds a valid choice', () => {
+    expect(pickSavedTheme('dark', 'light')).toBe('dark');
+    expect(pickSavedTheme('default', 'dark')).toBe('default');
+  });
+
+  it('falls back to the old Settings key when the current key is empty', () => {
+    expect(pickSavedTheme(null, 'dark')).toBe('dark');
+    expect(pickSavedTheme(null, 'light')).toBe('light');
+  });
+
+  it('is default when neither key holds a valid choice', () => {
+    expect(pickSavedTheme(null, null)).toBe('default');
+    expect(pickSavedTheme('blue', 'green')).toBe('default');
   });
 });

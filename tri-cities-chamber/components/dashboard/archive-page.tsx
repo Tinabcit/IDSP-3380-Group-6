@@ -66,7 +66,7 @@ export function ArchivePage() {
         subtitle="Every task marked as done in your workspace."
       />
 
-      <div className="flex w-fit max-w-full overflow-x-auto rounded-lg border bg-card text-card-foreground">
+      <div className="grid w-full grid-cols-3 rounded-lg border bg-card text-card-foreground sm:w-fit">
         <CardInfo
           headingText="Completed tasks"
           numberInfo={allCompleted.length}
@@ -116,15 +116,16 @@ export function ArchivePage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table className="min-w-[720px]">
+          <Table>
             <TableHeader className="bg-muted">
               <TableRow>
                 <TableHead className="w-10">
                   <span className="sr-only">Done</span>
                 </TableHead>
-                <TableHead>Tu Do task name</TableHead>
-                <TableHead>Event</TableHead>
-                <TableHead>Sponsor</TableHead>
+                <TableHead>Tu-Do task name</TableHead>
+                {/* Event and sponsor get their own columns from md up; below that they sit under the task name. */}
+                <TableHead className="hidden md:table-cell">Event</TableHead>
+                <TableHead className="hidden md:table-cell">Sponsor</TableHead>
                 <TableHead>Due date</TableHead>
               </TableRow>
             </TableHeader>
@@ -148,15 +149,21 @@ export function ArchivePage() {
                       aria-label={`Mark "${t.title}" as not done`}
                     />
                   </TableCell>
-                  <TableCell>{t.title}</TableCell>
                   <TableCell>
+                    {t.title}
+                    <ArchiveRowNames
+                      eventName={t.eventId ? eventsById.get(t.eventId)?.name : undefined}
+                      sponsorName={t.sponsorId ? sponsorsById.get(t.sponsorId)?.name : undefined}
+                    />
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
                     <NameCell
                       name={
                         t.eventId ? eventsById.get(t.eventId)?.name : undefined
                       }
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden md:table-cell">
                     <NameCell
                       name={
                         t.sponsorId
@@ -177,4 +184,11 @@ export function ArchivePage() {
       </Card>
     </div>
   );
+}
+
+/** On phones the Event and Sponsor columns are hidden, so their names show in small text under the task name. */
+function ArchiveRowNames({ eventName, sponsorName }: { eventName?: string; sponsorName?: string }) {
+  const names = [eventName, sponsorName].filter(Boolean);
+  if (names.length === 0) return null;
+  return <span className="mt-0.5 block text-xs text-muted-foreground md:hidden">{names.join(" · ")}</span>;
 }

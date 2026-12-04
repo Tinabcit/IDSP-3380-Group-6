@@ -30,7 +30,7 @@ Other files you will meet:
 
 Rule of thumb: how the code is built goes in `DECISIONS.md`. What the client or users need goes in `DISCOVERY.md` or `USER_RESEARCH.md`.
 
-Why the app is in `tri-cities-chamber/`: the repo root also holds `.github/`, `sandbox/` and a root `.claude/settings.json`. As the Claude Code docs describe it, skills load from the folder you launch Claude Code in, so open `tri-cities-chamber/` (not the repo root). We have only confirmed this in our own sessions.
+Why the app is in `tri-cities-chamber/`: the repo root also holds `.github/`, the main `README.md` and a root `.claude/settings.json`. As the Claude Code docs describe it, skills load from the folder you launch Claude Code in, so open `tri-cities-chamber/` (not the repo root). We have only confirmed this in our own sessions.
 
 ## Part 2 — Commands for every new branch
 

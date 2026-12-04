@@ -19,10 +19,11 @@ export function UpcomingDueDates() {
   return (
     <section
       aria-label="Upcoming due dates"
-      className="flex w-full flex-col gap-4 overflow-x-auto rounded-lg border bg-card p-4 text-card-foreground"
+      className="flex w-full flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground"
     >
-      {/* The header uses the same columns as the rows so the filters sit over the event and sponsor columns. */}
-      <header className={cn("grid min-w-[640px] items-start gap-4 px-1", PLAIN_TASK_COLUMNS)}>
+      {/* From lg up the header uses the same columns as the rows, so the filters sit over the event and
+          sponsor columns. Below that the filters sit side by side under the title. */}
+      <header className={cn("grid grid-cols-2 items-start gap-4 px-1", PLAIN_TASK_COLUMNS)}>
         <div className="col-span-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold">Upcoming due dates</h2>
@@ -30,7 +31,7 @@ export function UpcomingDueDates() {
           </div>
           <p className="text-xs text-muted-foreground">Open tasks due from today on &middot; Earliest due first</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <FilterSelect
             label="Filter by event"
             value={eventId}
@@ -41,7 +42,7 @@ export function UpcomingDueDates() {
             ]}
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <FilterSelect
             label="Filter by sponsor"
             value={sponsorId}
@@ -61,7 +62,7 @@ export function UpcomingDueDates() {
         sponsorsById={lookups.sponsorsById}
         emptyMessage="No upcoming tasks."
       />
-      <p className="min-w-[640px] border-t px-1 pt-3 text-xs text-muted-foreground">
+      <p className="border-t px-1 pt-3 text-xs text-muted-foreground">
         {upcoming.length} visible {upcoming.length === 1 ? "task" : "tasks"} shown
       </p>
     </section>

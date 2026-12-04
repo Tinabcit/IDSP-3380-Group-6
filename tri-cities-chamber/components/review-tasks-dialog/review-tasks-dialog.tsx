@@ -131,7 +131,7 @@ function DialogBody({
         <div className="flex items-start justify-between gap-4 border-b border-gray-200 p-6 dark:border-gray-700">
           <div className="grid gap-2">
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              TuDu / Tri-Cities Chamber
+              Tu-Do / Tri-Cities Chamber
             </p>
 
             <div className="flex items-center gap-2.5">
