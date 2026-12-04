@@ -52,6 +52,11 @@ export function ArchivePage() {
     sponsorId,
   );
 
+  const stats = [
+          { title: "Completed tasks", trackerData: allCompleted.length },
+          { title: "Completed Events", trackerData: countEvents(allCompleted) },
+          { title: "Completed Sponsors", trackerData: countSponsors(allCompleted) },
+        ];
   const eventOptions = [
     { value: "all", label: "All events" },
     ...events.map((e) => ({ value: e.id, label: e.name })),
@@ -69,11 +74,7 @@ export function ArchivePage() {
       />
 
       <CardInfoGroup
-        items={[
-          { title: "Completed tasks", trackerData: allCompleted.length },
-          { title: "Completed Events", trackerData: countEvents(allCompleted) },
-          { title: "Completed Sponsors", trackerData: countSponsors(allCompleted) },
-        ]}
+        items={stats}
       />
 
       <div className="archive__filters">
@@ -197,3 +198,4 @@ function ArchiveRowNames({
   if (names.length === 0) return null;
   return <span className="archive__row-names">{names.join(" · ")}</span>;
 }
+
