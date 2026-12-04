@@ -35,7 +35,11 @@ export interface TasksOnDay {
 }
 
 /** Counts the tasks due on each of `days` days in a row, starting on `start`. */
-export function getTasksPerDay(tasks: Task[], start: ISODate, days = 10): TasksOnDay[] {
+export function getTasksPerDay(
+  tasks: Task[],
+  start: ISODate,
+  days = 10,
+): TasksOnDay[] {
   return Array.from({ length: days }, (_, i) => {
     const date = shiftISODate(start, i);
     return { date, count: tasks.filter((t) => t.dueDate === date).length };

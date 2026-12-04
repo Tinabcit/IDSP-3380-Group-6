@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { MotionConfig, motion } from "framer-motion";
-import { DueDates } from "@/components/dashboard/duedates";
+import { DueDates, type DueDay } from "@/components/dashboard/duedates";
 import "./landing-sections.css";
 
 /*
@@ -71,13 +71,13 @@ const FAQS = [
 
 /** Data for upcoming schedule */
 
-const DUE_THIS_WEEK = [
+const DUE_THIS_WEEK: DueDay[] = [
   { date: "2026-12-07", label: "Deposit due" },
-  { date: "2026-12-08" },
+  { date: "2026-12-08", label: "Send E-blast" },
   { date: "2026-12-09", label: "Send logo files" },
-  { date: "2026-12-10" },
+  { date: "2026-12-10", label: "Deliver newsletter" },
   { date: "2026-12-11", label: "Balance due" },
-  { date: "2026-12-12" },
+  { date: "2026-12-12", label: "Update web page" },
   { date: "2026-12-13", label: "Renewal reminder" },
 ];
 
@@ -221,15 +221,10 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
             id='lp-week-title'
             className='lp-sectiontitle'
           >
-            Everything that&apos;s due this week is on one page.
+            Everything that's due this week is on one page.
           </h2>
           <Reveal className='lp-weekstrip'>
-            <DueDates
-              days={DUE_THIS_WEEK}
-              title='This week'
-              caption="What's due each day"
-              columnsClassName='grid-cols-4 sm:grid-cols-7'
-            />
+            <DueDates days={DUE_THIS_WEEK} />
           </Reveal>
         </div>
       </section>

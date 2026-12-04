@@ -6,13 +6,19 @@ interface DueDatesProps {
   days: TasksOnDay[];
 }
 
+export interface DueDay {
+  date: string;
+  label?: string;
+  count: number;
+}
+
 /** Turns a task count into the small label under a day ("No tasks", "1 task", "3 tasks"). */
 function taskLabel(count: number): string {
   if (count === 0) return "No tasks";
   return `${count} ${count === 1 ? "task" : "tasks"}`;
 }
 
-function DayColumn({ day }: { day: TasksOnDay }) {
+function DayColumn({ day }: { day: DueDay }) {
   const date = fromISODate(day.date);
   return (
     <li className='due-dates__day'>
@@ -20,7 +26,10 @@ function DayColumn({ day }: { day: TasksOnDay }) {
         {date.toLocaleDateString("en-US", { weekday: "short" })}
       </span>
       <span className='due-dates__date'>{date.getDate()}</span>
-      <span className='due-dates__count'>&bull; {taskLabel(day.count)}</span>
+      {day.count && (
+        <span className='due-dates__count'>&bull; {taskLabel(day.count)}</span>
+      )}
+      <span className='due-dates__label'>{day.label}</span>
     </li>
   );
 }
