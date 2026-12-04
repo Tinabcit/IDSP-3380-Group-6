@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import { DueDates, type DueDay } from "@/components/dashboard/duedates";
+import ImageryCard from "@/components/ui/imagery-card";
+import { TEAM } from "@/components/data/team";
 import "./landing-sections.css";
 
 /*
