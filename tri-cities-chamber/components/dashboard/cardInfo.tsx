@@ -13,13 +13,10 @@ type CardInfoGroupProps = {
 };
 
 export function CardInfo({ title, trackerData, className }: CardInfoProps) {
-  const formattedValue =
-    typeof trackerData === "number" ? trackerData : trackerData;
-
   return (
     <div className={cn("card-info", className)}>
-      <p className="card-info__title">{title?.trim()}</p>
-      <p className="card-info__value">{formattedValue}</p>
+      <p className='card-info__title'>{title?.trim()}</p>
+      <p className='card-info__value'>{trackerData}</p>
     </div>
   );
 }
@@ -28,7 +25,7 @@ export type CardInfoItems = Pick<CardInfoProps, "title" | "trackerData">;
 
 export function CardInfoGroup({ items }: CardInfoGroupProps) {
   return (
-    <div className="card-info-group">
+    <div className='card-info-group'>
       {items?.map((item, index) => (
         <CardInfo
           key={`${item.title?.trim() ?? "stat"}-${index}`}
