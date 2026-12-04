@@ -42,7 +42,6 @@ const CLIENT = [
 export function AboutPage() {
   return (
     <div className="about">
-      {/* Header: logo back to the landing page */}
       <header className="about__header">
         <Link href="/" className="about__home" aria-label="Tu-Do home">
           <TudoLogo alt="Tu-Do logo" className="h-10" />
