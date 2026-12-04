@@ -33,6 +33,8 @@ import { formatOrdinalDate } from "@/lib/planner/dates";
 import { CardInfoGroup } from "./cardInfo";
 import { DashboardHeader } from "./dashboard-header";
 
+import "./archive-page.css";
+
 export function ArchivePage() {
   const { tasks, events, sponsors, lookups, toggleTask } = usePlannerData();
   const [query, setQuery] = useState("");
@@ -60,7 +62,7 @@ export function ArchivePage() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="archive">
       <DashboardHeader
         title="Completed tasks"
         subtitle="Every task marked as done in your workspace."
@@ -74,14 +76,14 @@ export function ArchivePage() {
         ]}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="archive__filters">
         <Input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search completed tasks"
           aria-label="Search completed tasks"
-          className="h-8 sm:w-64"
+          className="archive__search"
         />
         <FilterSelect
           label="Filter by event"
@@ -97,81 +99,85 @@ export function ArchivePage() {
         />
       </div>
 
-      <Card>
+      <Card className="archive__card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
+          <CardTitle className="archive__title">
             Completed to-do list{" "}
-            <Badge variant="secondary">{completed.length}</Badge>
+            <Badge variant="secondary" className="archive__count">
+              {completed.length}
+            </Badge>
           </CardTitle>
-          <CardDescription className="text-xs">
+          <CardDescription className="archive__description">
             Latest due date first &middot; Untick a task to move it back to the
             active list
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader className="bg-muted">
-              <TableRow>
-                <TableHead className="w-10">
-                  <span className="sr-only">Done</span>
+          <Table className="archive__table">
+            <TableHeader className="archive__table-head">
+              <TableRow className="archive__row">
+                <TableHead className="archive__heading archive__heading--check">
+                  <span className="archive__visually-hidden">Done</span>
                 </TableHead>
-                <TableHead>Tu-Do task name</TableHead>
-                {/* Event and sponsor get their own columns from md up; below that they sit under the task name. */}
-                <TableHead className="hidden md:table-cell">Event</TableHead>
-                <TableHead className="hidden md:table-cell">Sponsor</TableHead>
-                <TableHead>Due date</TableHead>
+                <TableHead className="archive__heading">To-do task name</TableHead>
+                {/* Event and sponsor get their own columns from 768px up; below that they sit under the task name. */}
+                <TableHead className="archive__heading archive__heading--wide">
+                  Event
+                </TableHead>
+                <TableHead className="archive__heading archive__heading--wide">
+                  Sponsor
+                </TableHead>
+                <TableHead className="archive__heading">Due date</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {completed.length === 0 && (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell
-                    colSpan={5}
-                    className="py-8 text-center text-muted-foreground"
-                  >
+                <TableRow className="archive__row archive__row--empty">
+                  <TableCell colSpan={5} className="archive__empty">
                     No completed tasks match these filters.
                   </TableCell>
                 </TableRow>
               )}
-              {completed.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell>
-                    <Checkbox
-                      checked
-                      onCheckedChange={() => toggleTask(t.id)}
-                      aria-label={`Mark "${t.title}" as not done`}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {t.title}
-                    <ArchiveRowNames
-                      eventName={t.eventId ? eventsById.get(t.eventId)?.name : undefined}
-                      sponsorName={t.sponsorId ? sponsorsById.get(t.sponsorId)?.name : undefined}
-                    />
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <NameCell
-                      name={
-                        t.eventId ? eventsById.get(t.eventId)?.name : undefined
-                      }
-                    />
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <NameCell
-                      name={
-                        t.sponsorId
-                          ? sponsorsById.get(t.sponsorId)?.name
-                          : undefined
-                      }
-                    />
-                  </TableCell>
-                  <TableCell>{formatOrdinalDate(t.dueDate)}</TableCell>
-                </TableRow>
-              ))}
+              {completed.map((t) => {
+                const eventName = t.eventId
+                  ? eventsById.get(t.eventId)?.name
+                  : undefined;
+                const sponsorName = t.sponsorId
+                  ? sponsorsById.get(t.sponsorId)?.name
+                  : undefined;
+
+                return (
+                  <TableRow key={t.id} className="archive__row">
+                    <TableCell className="archive__cell archive__cell--check">
+                      <Checkbox
+                        checked
+                        onCheckedChange={() => toggleTask(t.id)}
+                        aria-label={`Mark "${t.title}" as not done`}
+                      />
+                    </TableCell>
+                    <TableCell className="archive__cell archive__cell--name">
+                      {t.title}
+                      <ArchiveRowNames
+                        eventName={eventName}
+                        sponsorName={sponsorName}
+                      />
+                    </TableCell>
+                    <TableCell className="archive__cell archive__cell--wide">
+                      <NameCell name={eventName} />
+                    </TableCell>
+                    <TableCell className="archive__cell archive__cell--wide">
+                      <NameCell name={sponsorName} />
+                    </TableCell>
+                    <TableCell className="archive__cell archive__cell--due">
+                      {formatOrdinalDate(t.dueDate)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
-        <CardFooter className="text-xs text-muted-foreground">
+        <CardFooter className="archive__footer">
           Showing {completed.length} of {allCompleted.length} completed tasks
         </CardFooter>
       </Card>
@@ -180,8 +186,14 @@ export function ArchivePage() {
 }
 
 /** On phones the Event and Sponsor columns are hidden, so their names show in small text under the task name. */
-function ArchiveRowNames({ eventName, sponsorName }: { eventName?: string; sponsorName?: string }) {
+function ArchiveRowNames({
+  eventName,
+  sponsorName,
+}: {
+  eventName?: string;
+  sponsorName?: string;
+}) {
   const names = [eventName, sponsorName].filter(Boolean);
   if (names.length === 0) return null;
-  return <span className="mt-0.5 block text-xs text-muted-foreground md:hidden">{names.join(" · ")}</span>;
+  return <span className="archive__row-names">{names.join(" · ")}</span>;
 }
