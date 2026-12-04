@@ -1,15 +1,14 @@
 import { fromISODate } from "@/lib/planner/dates";
-import type { TasksOnDay } from "@/lib/planner/dashboard";
 import "./duedates.css";
 
 interface DueDatesProps {
-  days: TasksOnDay[];
+  days: DueDay[];
 }
 
 export interface DueDay {
   date: string;
   label?: string;
-  count: number;
+  count?: number;
 }
 
 /** Turns a task count into the small label under a day ("No tasks", "1 task", "3 tasks"). */
@@ -26,9 +25,9 @@ function DayColumn({ day }: { day: DueDay }) {
         {date.toLocaleDateString("en-US", { weekday: "short" })}
       </span>
       <span className='due-dates__date'>{date.getDate()}</span>
-      {day.count && (
+      {day.count ? (
         <span className='due-dates__count'>&bull; {taskLabel(day.count)}</span>
-      )}
+      ) : null}
       <span className='due-dates__label'>{day.label}</span>
     </li>
   );
