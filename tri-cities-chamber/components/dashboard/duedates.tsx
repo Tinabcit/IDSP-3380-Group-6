@@ -14,6 +14,7 @@ export interface DueDay {
 
 /** Turns a task count into the small label under a day ("No tasks", "1 task", "3 tasks"). */
 function taskLabel(count: number): string {
+  console.log(count);
   if (count === 0) return "No tasks";
   return `${count} ${count === 1 ? "task" : "tasks"}`;
 }

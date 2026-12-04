@@ -72,13 +72,13 @@ const FAQS = [
 /** Data for upcoming schedule */
 
 const DUE_THIS_WEEK: DueDay[] = [
-  { date: "2026-12-07", label: "Deposit due" },
-  { date: "2026-12-08", label: "Send E-blast" },
-  { date: "2026-12-09", label: "Send logo files" },
-  { date: "2026-12-10", label: "Deliver newsletter" },
-  { date: "2026-12-11", label: "Balance due" },
-  { date: "2026-12-12", label: "Update web page" },
-  { date: "2026-12-13", label: "Renewal reminder" },
+  { date: "2026-12-07", label: "Deposit due", count: 5 },
+  { date: "2026-12-08", label: "Send E-blast", count: 5 },
+  { date: "2026-12-09", label: "Send logo files", count: 6 },
+  { date: "2026-12-10", label: "Deliver newsletter", count: 3 },
+  { date: "2026-12-11", label: "Balance due", count: 2 },
+  { date: "2026-12-12", label: "Update web page", count: 1 },
+  { date: "2026-12-13", label: "Renewal reminder", count: 210 },
 ];
 
 /** Fades and lifts a block in once it scrolls into view. */

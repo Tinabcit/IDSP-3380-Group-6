@@ -12,21 +12,31 @@ import { UpcomingDueDates } from "./upcoming-due-dates";
 import { UploadedDocuments } from "./UploadedDocument";
 import { DueDates } from "./duedates";
 import { DashboardHeader } from "./dashboard-header";
+import "./dashboard-page.css";
 
 export function DashboardPage() {
   const data = usePlannerData();
   const days = getTasksPerDay(data.tasks, data.today);
   const docs = getUploadedDocuments(data.contracts);
   return (
-    <div className="flex flex-col gap-4">
+    <div className='dashboard-page'>
       <DashboardHeader
-        title="Tu-Do Dashboard"
-        subtitle="A clear view of due dates across your events and projects."
+        title='Tu-Do Dashboard'
+        subtitle='A clear view of due dates across your events and projects.'
       />
-      <div className="grid w-full grid-cols-3 rounded-lg border bg-card text-card-foreground sm:w-fit">
-        <CardInfo headingText="Tasks" numberInfo={data.tasks.length} />
-        <CardInfo headingText="Events" numberInfo={data.events.length} />
-        <CardInfo headingText="Sponsors" numberInfo={data.sponsors.length} />
+      <div className='grid w-full grid-cols-3 rounded-lg border bg-card text-card-foreground sm:w-fit'>
+        <CardInfo
+          headingText='Tasks'
+          numberInfo={data.tasks.length}
+        />
+        <CardInfo
+          headingText='Events'
+          numberInfo={data.events.length}
+        />
+        <CardInfo
+          headingText='Sponsors'
+          numberInfo={data.sponsors.length}
+        />
       </div>
       <DueDates days={days} />
       <UploadedDocuments docs={docs} />
