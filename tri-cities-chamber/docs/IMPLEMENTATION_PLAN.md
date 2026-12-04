@@ -34,20 +34,18 @@ Branch: features/ai-workflow-setup
 - [x] docs/TEAM_QUICKSTART.md: one-page command guide for teammates
 - [x] docs/DISCOVERY.md, USER_RESEARCH.md and COMPETITIVE_MATRIX.md created; open questions marked TODO for the client
 
-## Phase 5 - Toast Notification
+## Phase 5 - Toast notifications
 
 Branch: features/toastNotification
 
-- [x] cd into tri-cities-chamber
-- [x] add Toast Notification to provide feedback on users when creating calender, contracts, etc.
-- [x] When users calender sheducle is due 1-2 days earlier they should receive a notification [toast notication] and should be displayed in top right corner with a bell icon to showcase.
-- [x] In the homepage there should be a bell icon on the right top corner that shows all overdue notifications and when you click it, it brings you to all the overdues or the selected overdues.
+- [x] Add toast notifications that confirm actions such as creating calendar items and contracts
+- [x] When a calendar item is due in 1-2 days, show a reminder toast in the top right corner with a bell icon
+- [x] Add a bell icon in the top right corner of the home page that lists all overdue items; clicking one opens it, or "View all" opens the full overdue list
 
-## Phase 6 - Calander fixes/optimization/events
+## Phase 6 - Calendar fixes, optimization and events
 
 Branch: feature/calendar-events
 
-- [x] cd into tri-cities-chamber
 - [x] Event model: add startTime, endTime, description and category to ChamberEvent (lib/planner/types.ts); update the seed in mock-data.ts; new fields are optional, so saved data keeps working and the storage key is unchanged
 - [x] Store: updateEvent and deleteEvent (reducer cases, hook functions, activity log); deleting an event clears eventId on linked tasks and contracts; tests in hooks/use-planner-store.test.ts
 - [x] Pure helpers in lib/planner: time parse/format/sort, eventsOnDate sorted by time, ?date= validation; tests first
@@ -59,70 +57,57 @@ Branch: feature/calendar-events
 - [x] Empty state for months with no events; loading state while data hydrates (no fetching in the MVP)
 - [x] Year boundary and timezone edge cases (Dec/Jan navigation, multi-day events across year end); tests for getMonthGrid, toISODate, fromISODate
 
-## Phase 7 - Home Page design
+## Phase 7 - Home page design
 
 Branch: feature/homepage
 
-- [x] cd into tri-cities-chamber
-- [x] ![HomePage](<Screenshot 2026-10-20 152402.png>)
-- [x] From above image recreate/or make the homepage: one component (components/home/home-page.tsx), helpers in lib/planner/home.ts with tests, calendar moved to /calendar
+- [x] Build the home page from the design mockup: one component (components/home/home-page.tsx), helpers in lib/planner/home.ts with tests, calendar moved to /calendar
 
-## Phase 8 - Sponsor pop up
+## Phase 8 - Sponsor pop-up
 
 Branch: feature/sponsorPopUp
 
-- Copy the main branch and make the above branch
-- [x] cd into tri-cities-chamber
-- [x] ![SponsorPopUp](sponsorPopUp.png)
-- [x] From above image recreate/make the sponsorPopUp, use ShadCN, look at the whole strucutre right now and determine where the sponsor should be implemnented at. Built as components/partners/sponsor-form-dialog.tsx, opened from /partners (New sponsor, Edit); helpers and tests in lib/planner/sponsors.ts
+- [x] Build the sponsor pop-up from the design mockup with shadcn components, placed where it fits the app's structure. Built as components/partners/sponsor-form-dialog.tsx, opened from /partners (New sponsor, Edit); helpers and tests in lib/planner/sponsors.ts
 
-## Phase 9 - Landing Page
+## Phase 9 - Landing page
 
 Branch: feature/landingPage
 
-- [x] cd into tri-cities-chamber
-- [x] ![LandingPage](landingPage.png)
-- [x] From above image make the landing page at "/": Tu Du header, Sign Up, Login, Theme menu (Default/Light/Dark, shadcn DropdownMenu), hero with "Start now". Home page moves to /home; app pages move into the (app) route group
+- [x] Build the landing page at "/" from the design mockup: Tu-Do header, Sign Up, Login, Theme menu (Default/Light/Dark, shadcn DropdownMenu), hero with "Start now". Home page moves to /home; app pages move into the (app) route group
 - [x] Theme helpers with tests in lib/theme.ts; dark colours in globals.css; saved theme applied before paint
 - [x] Google sign-in with Auth.js (Sign Up and Login run the same flow), signed-out visitors of app pages redirected to "/" by proxy.ts, .env.example added
 - [x] Create the Google OAuth client and fill .env.local (steps in README); then check sign-in end to end
 
-## Phase 10 - Add Events (Built, awaiting PR)
+## Phase 10 - Add Events
 
-Branch: feautre/AddEvents
+Branch: features/add-events
 
-- [x] cd into tri-cities-chamber
-- [x] ![Event1](Events/01Event.png)
-- [x] ![Event2](Events/02Event.png)
-- [x] ![Event03](Events/03Event.png)
-- [x] ![Event04](Events/04Event.png)
-- [x] Add the Add Event in the sidebar
-- [x] Fix the calendar section, shows duplicates of Add event and task
-- [x] There should be an error if nothing is inputted, all fields are required.
-- [x] if upload fails, need to tell them Upload failed. Try again - with a refresh button, x for cancellation and a + for re-adding it
-- [x] When they upload, should show a circle happening with a upload percentage
-- [x] When upload is complete, show a green check
+- [x] Build the Add Event screens from the design mockups
+- [x] Add an "Add Event" button to the sidebar
+- [x] Fix the calendar section showing duplicate "Add event" and "Add task" buttons
+- [x] Show an error when a required field is left empty
+- [x] If an upload fails, show "Upload failed. Try again" with a retry button, an X to cancel and a + to add the file again
+- [x] While a file uploads, show a progress circle with the upload percentage
+- [x] When the upload finishes, show a green check
 
-## Phase 11 - Add Avatar Icon Sidebar (Built, awaiting PR)
+## Phase 11 - Avatar icon in the sidebar
 
 Branch: feature/AvatarIconSideBar
 
-- [x] cd intro tri-cities-chamber
-- [x] ![AvatarIcon](AvatarIcon.png)
-- [x] After viewing the above, implement it using ShadCN component.
-- [x] When you implement that, when user signs in via the google stuff put there name in it, so its not hardcoded, if they are not signed in through that and just viewing the page, just show it as Unknown user with unknown@....
+- [x] Build the sidebar avatar footer from the design mockup with shadcn components
+- [x] Show the name of the person signed in with Google instead of a hard-coded name; visitors who are not signed in see "Unknown user" with "unknown@..."
 
-## Phase 12 - Add Calendar day details
+## Phase 12 - Calendar day details
 
 Branch: feature/CalenderDayDetails
 
-- [x] cd into tri-cities-chamber
-- [x] ![CalenderDay](CalendarDayDetailsPop-up.png)
-- [x] Implement in the Calender section
-- [x] Times should be shown by local users timezone.
+- [x] Build the day details pop-up from the design mockup in the Calendar section
+- [x] Show times in the user's local timezone
 
 ## Backlog (not a phase yet — /phase turns these into the next phase)
 
-From the README "Not built yet" list: real file storage, real AI contract reading, email/push notifications, contract comparison, real sign-in and permissions, backend.
+From the README "Not built yet" list: real file storage, AI contract reading (a free pattern-rule reader is in place), email or push notifications, contract comparison, permissions, and a backend for the planner data (it lives in the browser today). Google sign-in works, but signed-in accounts are not linked to planner staff yet. A comp-ticket field on contracts and events is also still on the backlog.
 
 Also: fill the TODO lines in docs/DISCOVERY.md and COMPETITIVE_MATRIX.md with the client and team. Test gaps found in the Phase 4 review: tasks built in addContract, readStorage, reducer cases setUser/addSponsor/addEvent, most of lib/planner/dates.ts, and updateTask writing history for an unknown id.
+
+The design mockups these phases were built from are not included in this repository.

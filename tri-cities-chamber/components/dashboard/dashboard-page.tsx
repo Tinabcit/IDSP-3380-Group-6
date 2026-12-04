@@ -23,13 +23,11 @@ export function DashboardPage() {
     { title: "Tasks", trackerData: data.tasks.length },
     { title: "Events", trackerData: data.events.length },
     { title: "Sponsors", trackerData: data.sponsors.length },
-    { title: "Error Test", trackerData: "Error", error: "test" },
-    { title: "Random Test", trackerData: "Random" },
   ];
   return (
     <div className='dashboard-page'>
       <DashboardHeader
-        title='Tu Do Dashboard'
+        title='Tu-Do Dashboard'
         subtitle='A clear view of due dates across your events and projects.'
       />
       <CardInfoGroup items={stats} />

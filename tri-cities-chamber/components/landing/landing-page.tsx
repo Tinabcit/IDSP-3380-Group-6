@@ -1,6 +1,5 @@
-
 import { Suspense } from "react";
-import Image from "next/image";
+import { TudoLogo } from "@/components/app-shell/tudo-logo";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
@@ -8,6 +7,9 @@ import { ArrowRight } from "lucide-react";
 import { auth, signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { ThemeMenu } from "./theme-menu";
+import { HideOnScrollHeader } from "./hide-on-scroll-header";
+import { ContractStory } from "./story/contract-story";
+import { LandingSections } from "./sections/landing-sections";
 
 /**
  * Signs the user out and returns them to the landing page.
@@ -45,7 +47,7 @@ async function AuthButtons() {
           <Button
             type="submit"
             size="sm"
-            className="bg-landing-login text-white hover:bg-landing-login/90"
+            className="bg-landing-login text-[hsl(var(--landing-login-foreground))] hover:bg-landing-login/90"
           >
             Sign out
           </Button>
@@ -69,7 +71,7 @@ async function AuthButtons() {
         render={<Link href="/login" />}
         nativeButton={false}
         size="sm"
-        className="bg-landing-login text-white hover:bg-landing-login/90"
+        className="bg-landing-login text-[hsl(var(--landing-login-foreground))] hover:bg-landing-login/90"
       >
         Login
       </Button>
@@ -93,83 +95,78 @@ async function StartNowButton() {
       render={<Link href={destination} />}
       nativeButton={false}
       size="lg"
-      className="mt-12 gap-2 bg-landing-cta px-6 text-xl text-white hover:bg-landing-cta/90"
+      className="gap-2 bg-landing-cta px-6 text-base text-[hsl(var(--landing-cta-foreground))] hover:bg-landing-cta/90"
     >
       Start now
-
-      <ArrowRight
-        className="h-5 w-5"
-        aria-hidden="true"
-      />
+      <ArrowRight className="h-5 w-5" aria-hidden="true" />
     </Button>
   );
 }
 
 /**
- * Main TuDu landing page.
+ * The Start now button, with a disabled copy while the session loads.
+ */
+function StartNow() {
+  return (
+    <Suspense
+      fallback={
+        <Button
+          disabled
+          size="lg"
+          className="gap-2 bg-landing-cta px-6 text-base text-[hsl(var(--landing-cta-foreground))]"
+        >
+          Start now
+          <ArrowRight className="h-5 w-5" aria-hidden="true" />
+        </Button>
+      }
+    >
+      <StartNowButton />
+    </Suspense>
+  );
+}
+
+/**
+ * Main Tu-Do landing page: the header, the scroll story hero, then the sections below it.
  */
 export function LandingPage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-8">
+    <div className="lp-theme flex min-h-dvh flex-col bg-background text-foreground">
+      {/* Header: sticks to the top, hides on scroll down, returns on scroll up */}
+      <HideOnScrollHeader className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-8">
         {/* Logo */}
         <Link
           href="/"
           className="flex items-center gap-2 text-xl font-bold"
-          aria-label="TuDu home"
+          aria-label="Tu-Do home"
         >
-          <Image
-            src="/tudu-logo.png"
-            alt="TuDu logo"
-            width={407}
-            height={408}
-            priority
-            className="h-10 w-10 object-contain"
-          />
+          <TudoLogo priority alt="Tu-Do logo" className="h-10" />
 
-          <span>Tu Du</span>
+          <span>Tu-Do</span>
         </Link>
 
         {/* Authentication and Theme */}
         <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/about"
+            className="text-sm font-semibold underline-offset-4 hover:underline"
+          >
+            About
+          </Link>
+
           <Suspense fallback={null}>
             <AuthButtons />
           </Suspense>
 
           <ThemeMenu />
         </div>
-      </header>
+      </HideOnScrollHeader>
 
-      {/* Main Hero */}
-      <main className="flex flex-1 flex-col items-center justify-center bg-landing-hero px-4 py-20 text-center text-landing-hero-foreground">
-        <h1 className="max-w-2xl text-4xl font-bold leading-tight sm:text-5xl">
-          Where teams Create together.
-        </h1>
+      <main className="flex-1">
+        {/* Hero: scroll-driven contract story (components/landing/story) */}
+        <ContractStory cta={<StartNow />} />
 
-        <p className="mt-10 max-w-2xl text-base sm:text-lg">
-          Capture context, find answers, and automate
-          tasks with AI built for your team.
-        </p>
-
-        <Suspense
-          fallback={
-            <Button
-              disabled
-              size="lg"
-              className="mt-12 gap-2 bg-landing-cta px-6 text-xl text-white"
-            >
-              Start now
-
-              <ArrowRight
-                className="h-5 w-5"
-                aria-hidden="true"
-              />
-            </Button>
-          }
-        >
-          <StartNowButton />
-        </Suspense>
+        {/* Problem, demo, steps, testimonial, team, closing CTA, FAQs (BEM styles) */}
+        <LandingSections cta={<StartNow />} />
       </main>
     </div>
   );

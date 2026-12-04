@@ -16,17 +16,18 @@
 
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { User, Sparkles, Plus, Sun, Moon, Save } from "lucide-react";
+import { User, Plus, Sun, Moon, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { readThemeChoice, resolveTheme, saveThemeChoice, type ResolvedTheme } from "@/lib/theme";
 
 export default function SettingsPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [photo, setPhoto] = useState("");
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState<ResolvedTheme>("light");
   const [message, setMessage] = useState("");
 
   // Load settings saved in the browser
@@ -35,24 +36,15 @@ export default function SettingsPage() {
     setEmail(localStorage.getItem("email") || "");
     setPhoto(localStorage.getItem("profileImage") || "");
 
-    const savedTheme = localStorage.getItem("theme") || "light";
-    setTheme(savedTheme);
-
-    document.documentElement.classList.toggle(
-      "dark",
-      savedTheme === "dark"
-    );
+    // Show which look is on screen. The page itself was already themed before it painted.
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setTheme(resolveTheme(readThemeChoice(), prefersDark));
   }, []);
 
   // Change between light and dark mode
-  function changeTheme(newTheme: string) {
+  function changeTheme(newTheme: ResolvedTheme) {
     setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
-
-    document.documentElement.classList.toggle(
-      "dark",
-      newTheme === "dark"
-    );
+    saveThemeChoice(newTheme);
   }
 
   // Upload a profile picture
@@ -84,7 +76,6 @@ export default function SettingsPage() {
       localStorage.setItem("username", username);
       localStorage.setItem("email", email);
       localStorage.setItem("profileImage", photo);
-      localStorage.setItem("theme", theme);
 
       setPassword("");
 
@@ -101,43 +92,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#edf3e7] p-5 text-gray-900 dark:bg-slate-950 dark:text-white md:p-8">
-      <div className="mx-auto flex max-w-5xl flex-col items-start gap-5 md:flex-row">
-
-        {/* Settings navigation */}
-        <div className="w-full rounded-xl border border-gray-300 bg-[#fafbf7] p-3 dark:border-slate-700 dark:bg-slate-900 md:w-44 md:shrink-0">
-          <button
-            type="button"
-            onClick={() =>
-              document.getElementById("profile")?.scrollIntoView({
-                behavior: "smooth",
-              })
-            }
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-slate-800"
-          >
-            <User size={17} className="text-indigo-700 dark:text-indigo-300" />
-            Profile
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              document.getElementById("appearance")?.scrollIntoView({
-                behavior: "smooth",
-              })
-            }
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-slate-800"
-          >
-            <Sparkles
-              size={17}
-              className="text-indigo-700 dark:text-indigo-300"
-            />
-            Appearance
-          </button>
-        </div>
-
+    <div className="text-gray-900 dark:text-white">
+      <div className="mx-auto max-w-2xl">
         {/* Main settings card */}
-        <div className="w-full max-w-2xl rounded-xl border border-gray-300 bg-[#fafbf7] p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 md:p-6">
+        <div className="w-full rounded-xl border border-gray-300 bg-[#fafbf7] p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 md:p-6">
 
           {/* Profile section */}
           <div id="profile" className="mb-5 flex items-center gap-3">
@@ -155,7 +113,7 @@ export default function SettingsPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <User size={26} className="text-indigo-700" />
+                    <User size={26} className="text-indigo-700 dark:text-white" />
                   )}
                 </div>
 

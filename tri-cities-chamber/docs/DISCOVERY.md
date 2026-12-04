@@ -21,5 +21,5 @@ Source: Sept. 28 client meet and greet, as recorded in README.md. Items marked T
 
 - Timeline: TODO (IDSP 3380 Group 6 course project)
 - Budget: TODO
-- Technical: frontend-only MVP, mock data, localStorage, no backend yet
+- Technical: frontend-only MVP, mock data, localStorage, no backend for planner data yet (Google sign-in through Auth.js is the only server-side part)
 - Reporting is deliberately minimal (client rated it 1)
