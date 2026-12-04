@@ -20,15 +20,15 @@ function taskLabel(count: number): string {
 function DayColumn({ day }: { day: DueDay }) {
   const date = fromISODate(day.date);
   return (
-    <li className='due-dates__day'>
-      <span className='due-dates__weekday'>
+    <li className="due-dates__day">
+      <span className="due-dates__weekday">
         {date.toLocaleDateString("en-US", { weekday: "short" })}
       </span>
-      <span className='due-dates__date'>{date.getDate()}</span>
+      <span className="due-dates__date">{date.getDate()}</span>
       {day.count ? (
-        <span className='due-dates__count'>&bull; {taskLabel(day.count)}</span>
+        <span className="due-dates__count">&bull; {taskLabel(day.count)}</span>
       ) : null}
-      <span className='due-dates__label'>{day.label}</span>
+      <span className="due-dates__label">{day.label}</span>
     </li>
   );
 }
@@ -42,19 +42,16 @@ export function DueDates({ days }: DueDatesProps) {
     : "";
 
   return (
-    <section className='due-dates'>
-      <header className='due-dates__header'>
-        <h2 className='due-dates__title'>Due dates at a glance</h2>
-        <p className='due-dates__subtitle'>
+    <section className="due-dates">
+      <header className="due-dates__header">
+        <h2 className="due-dates__title">Due dates at a glance</h2>
+        <p className="due-dates__subtitle">
           {monthLabel} &middot; Tasks per day
         </p>
       </header>
-      <ul className='due-dates__list'>
+      <ul className="due-dates__list">
         {days.map((day) => (
-          <DayColumn
-            key={day.date}
-            day={day}
-          />
+          <DayColumn key={day.date} day={day} />
         ))}
       </ul>
     </section>
