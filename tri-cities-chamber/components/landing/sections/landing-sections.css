@@ -394,6 +394,17 @@
 
 /* ---------- Closing CTA ---------- */
 
+/* Team */
+.lp-team__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 15rem));
+  justify-content: center;
+  gap: 32px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
 .lp-closing {
   background: var(--lp-navy);
   color: var(--lp-cream);

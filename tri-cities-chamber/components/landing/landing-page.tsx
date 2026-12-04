@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 import { TudoLogo } from "@/components/app-shell/tudo-logo";
 import Link from "next/link";
@@ -99,11 +98,7 @@ async function StartNowButton() {
       className="gap-2 bg-landing-cta px-6 text-base text-[hsl(var(--landing-cta-foreground))] hover:bg-landing-cta/90"
     >
       Start now
-
-      <ArrowRight
-        className="h-5 w-5"
-        aria-hidden="true"
-      />
+      <ArrowRight className="h-5 w-5" aria-hidden="true" />
     </Button>
   );
 }
@@ -163,7 +158,7 @@ export function LandingPage() {
         {/* Hero: scroll-driven contract story (components/landing/story) */}
         <ContractStory cta={<StartNow />} />
 
-        {/* Problem, demo, steps, testimonial, closing CTA, FAQs (BEM styles) */}
+        {/* Problem, demo, steps, testimonial, team, closing CTA, FAQs (BEM styles) */}
         <LandingSections cta={<StartNow />} />
       </main>
     </div>
