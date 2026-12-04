@@ -21,7 +21,6 @@ const FEATURES = [
   "It works on phone, laptop and desktop.",
 ] as const;
 
-/** Our client: two photos, shown with the same card as the team. */
 const CLIENT = [
   {
     image: "/Nicole-headshot.png",
@@ -33,12 +32,13 @@ const CLIENT = [
     heading: "Nicole at work",
     subheading: "Tri-Cities Chamber of Commerce",
   },
+  {
+    image: "/tri-cities-desk.png",
+    heading: "Tri-Cities Office",
+    subheading: "After Tu-Do the desks are clean",
+  },
 ] as const;
 
-/**
- * About page: a simple header, then four sections
- * (what Tu-Do is, the Tri-Cities, our client, and the team).
- */
 export function AboutPage() {
   return (
     <div className="about">
@@ -55,7 +55,6 @@ export function AboutPage() {
       <main className="about__main">
         <h1 className="about__title">About Tu-Do</h1>
 
-        {/* What Tu-Do is */}
         <section className="about__section" aria-labelledby="about-what">
           <h2 id="about-what" className="about__heading">
             What is Tu-Do?
@@ -74,7 +73,6 @@ export function AboutPage() {
           </ul>
         </section>
 
-        {/* The Tri-Cities */}
         <section className="about__section" aria-labelledby="about-tri-cities">
           <h2 id="about-tri-cities" className="about__heading">
             What are the Tri-Cities?
@@ -112,7 +110,6 @@ export function AboutPage() {
           </ul>
         </section>
 
-        {/* The team: same cards and data as the landing page */}
         <section className="about__section" aria-labelledby="about-team">
           <h2 id="about-team" className="about__heading">
             Meet the team
