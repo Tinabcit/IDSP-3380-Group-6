@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { MotionConfig, motion } from "framer-motion";
 
 import ImageryCard from "@/components/ui/imagery-card";
+import { TEAM } from "@/components/data/team";
 
 import "./landing-sections.css";
 
@@ -58,33 +59,6 @@ const STEPS = [
     video: "/Demo3.mov",
     body: "Tick a deliverable on the contract and its task ticks too. Renewal dates show up as reminders, and every change is logged.",
   },
-] as const;
-
-/** The team, one imagery card each. Headshots live in /public. */
-const TEAM = [
-  {
-    image: "/Renzo_Headshot.png",
-    heading: "Renzo",
-    subheading: "Product Designer",
-  },
-  {
-    image: "/Phill_Headshot.png",
-    heading: "Phill",
-    subheading: "Product Designer",
-  },
-
-  {
-    image: "/John_Headshot.png",
-    heading: "John",
-    subheading: "Product Designer",
-  },
-  { image: "/Ria_Headshot.png", heading: "Ria", subheading: "Developer" },
-  {
-    image: "/Shervin_Headshot.png",
-    heading: "Shervin",
-    subheading: "Developer",
-  },
-  { image: "/Tina_Headshot.png", heading: "Tina", subheading: "Developer" },
 ] as const;
 
 const FAQS = [

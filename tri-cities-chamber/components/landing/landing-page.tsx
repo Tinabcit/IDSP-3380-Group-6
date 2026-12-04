@@ -146,6 +146,13 @@ export function LandingPage() {
 
         {/* Authentication and Theme */}
         <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/about"
+            className="text-sm font-semibold underline-offset-4 hover:underline"
+          >
+            About
+          </Link>
+
           <Suspense fallback={null}>
             <AuthButtons />
           </Suspense>
