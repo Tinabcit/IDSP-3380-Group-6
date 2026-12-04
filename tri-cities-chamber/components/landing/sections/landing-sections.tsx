@@ -21,13 +21,13 @@ const PROBLEMS = [
   },
   {
     id: "tracking",
-    title: "Too much documents to track",
+    title: "Too many documents to track",
     body: "Deposits, balances, renewals. Every partner has their own dates, and they all pile up.",
     image: <PileImage />,
   },
   {
     id: "forgetting",
-    title: "Documents and Files can easilly be forgotten, missed or lost",
+    title: "Documents and Files can easily be forgotten, missed or lost",
     body: "Sticky notes and inbox searches. Sooner or later a payment slips past.",
     image: <StickyImage />,
   },
@@ -105,7 +105,7 @@ function Reveal({
 }
 
 /**
- * Problem & solution, demo video, demo steps (USP), testimonial, closing CTA
+ * Problem & solution, demo video, demo steps (USP), testimonial, team, closing CTA
  * and FAQs. `cta` is the Start now button from the landing page.
  */
 export function LandingSections({ cta }: { cta: ReactNode }) {
@@ -319,6 +319,25 @@ export function LandingSections({ cta }: { cta: ReactNode }) {
               </figcaption>
             </figure>
           </Reveal>
+        </div>
+      </section>
+
+      <section className="lp-team">
+        <div className="lp-section__inner">
+          <h2 id="lp-team-title" className="lp-section__title">
+            Our Team
+          </h2>
+          <p className="lp-section__team">TU-DO team</p>
+
+          <ul className="lp-team__grid">
+            {TEAM.map((person, i) => (
+              <li key={person.heading} className="lp-team__item">
+                <Reveal delay={i * 0.1}>
+                  <ImageryCard {...person} />
+                </Reveal>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
