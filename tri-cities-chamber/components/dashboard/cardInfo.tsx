@@ -28,7 +28,7 @@ export function CardInfoGroup({ items }: CardInfoGroupProps) {
     <div className='card-info-group'>
       {items?.map((item, index) => (
         <CardInfo
-          key={`${item.title?.trim() ?? "stat"}-${index}`}
+          key={`${item.title}-${index}`}
           title={item.title}
           trackerData={item.trackerData}
         />
